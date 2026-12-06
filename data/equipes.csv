@@ -1,0 +1,6 @@
+id,nom,priorite,budget_interne_TND
+NLP,NLP & LLM Derja,1.3,38000
+VIS,Vision par ordinateur,1.0,11000
+PAR,Parole,1.0,11500
+SAN,IA Santé,1.4,10500
+REC,Recommandation & Fraude,0.9,6500

@@ -1,0 +1,17 @@
+id,nom,taille_TB,source
+D01,Corpus derja web,18,SRC_TUN
+D02,Instructions annotées,0.5,SRC_TUN
+D03,Corpus parallèle AR-FR,3,SRC_EU
+D04,Documents administratifs,1,SRC_TUN
+D05,Images d'usine,6,SRC_SOU
+D06,Images Sentinel-2,25,SRC_EU
+D07,Manuscrits numérisés,2,SRC_TUN
+D08,Images libres de droits,12,SRC_EU
+D09,Audio derja,8,SRC_TUN
+D10,Voix studio,1.5,SRC_TUN
+D11,Radiographies anonymisées,9,SRC_SFX
+D12,IRM anonymisées,7,SRC_SFX
+D13,Dossiers patients,0.2,SRC_SFX
+D14,Logs e-commerce,4,SRC_PAR
+D15,Graphe d'écoute,3,SRC_EU
+D16,Transactions bancaires,1,SRC_TUN

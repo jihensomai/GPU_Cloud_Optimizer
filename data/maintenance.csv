@@ -1,0 +1,9 @@
+id,nom,site,cible,duree_slots,techniciens,jour_min,jour_max
+M01,Mise à jour firmware H100,TUN,H100,1,1,1,7
+M02,Mise à jour firmware A100,TUN,A100,1,1,1,7
+M03,Nettoyage refroidissement,TUN,site,2,2,2,6
+M04,Remplacement ventilateurs,SFX,site,1,1,1,7
+M05,Mise à jour pilotes CUDA,SFX,all,1,1,3,7
+M06,Contrôle onduleurs,MRS,site,1,2,1,5
+M07,Mise à jour firmware,MRS,all,1,1,1,7
+M08,Test de reprise sur panne,TUN,all,1,2,4,7

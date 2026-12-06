@@ -1,0 +1,21 @@
+[theme]
+base = "dark"
+primaryColor = "#8b7bff"
+backgroundColor = "#07081a"
+secondaryBackgroundColor = "#12142e"
+textColor = "#eceeff"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@300..800&display=swap"
+headingFont = "Space Grotesk:https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&display=swap"
+codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..700&display=swap"
+baseRadius = "12px"
+borderColor = "#262a52"
+
+[theme.sidebar]
+backgroundColor = "#0a0c22"
+secondaryBackgroundColor = "#14173a"
+
+[server]
+headless = true
+
+[client]
+toolbarMode = "minimal"

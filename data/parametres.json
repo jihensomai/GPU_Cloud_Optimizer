@@ -1,0 +1,59 @@
+{
+  "general": {
+    "nb_jours": 7,
+    "heures_par_slot": 4,
+    "date_debut": "2026-12-07"
+  },
+  "m1": {
+    "budget_TND": 3000000,
+    "puissance_noeud_hors_gpu_kW": 1.2,
+    "taux_utilisation": 0.85,
+    "min_noeuds_80GB": 3,
+    "min_noeuds_48GB_plus": 4,
+    "grand_pool_noeuds": 3
+  },
+  "m2": {
+    "marge_capacite": 0.9,
+    "min_projets_par_equipe": 1
+  },
+  "m3": {
+    "poids_equite": 2000,
+    "prix_interne_A100eq_h": {
+      "H100": 9,
+      "A100": 8,
+      "L40S": 7,
+      "RTX4090": 6
+    }
+  },
+  "m4": {
+    "tolerance_quota": 0.1,
+    "cout_energie_kWh_moyen": 0.4,
+    "cout_TB_hors_site": 15,
+    "poids_duree": 2
+  },
+  "m5": {
+    "poids_arrivee_precoce": 3
+  },
+  "m6": {
+    "cout_allumage_pool": 120,
+    "puissance_veille_kW_par_noeud": 0.6,
+    "penalite_retard_slot": 1.0,
+    "penalite_rejet": 50
+  },
+  "m7": {
+    "part_flexible": 0.15,
+    "rendement_batterie": 0.92,
+    "prix_co2_t": 40,
+    "penalite_delestage_kWh": 5
+  },
+  "m8": {
+    "heures_travail": [
+      8,
+      12,
+      16
+    ],
+    "cout_heure_sup_slot": 180,
+    "valeur_gpu_h": 6,
+    "penalite_charge_site": 400
+  }
+}

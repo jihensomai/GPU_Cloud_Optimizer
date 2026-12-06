@@ -1,0 +1,12 @@
+id,nom,type,lat,lon,site
+SRC_TUN,Stockage labo Tunis,source,36.85,10.17,
+SRC_SFX,PACS hôpitaux Sfax,source,34.73,10.75,
+SRC_SOU,Usine Sousse,source,35.83,10.60,
+SRC_EU,Object storage Francfort,source,50.11,8.68,
+SRC_PAR,Cloud Paris,source,48.85,2.35,
+IXP_TN,IXP Tunis,transit,36.80,10.18,
+BIZ,Station câble Bizerte,transit,37.27,9.87,
+MRS_IX,Point d'échange Marseille,transit,43.30,5.37,
+DC_TUN,DC Tunis,site,36.84,10.21,TUN
+DC_SFX,DC Sfax,site,34.75,10.70,SFX
+DC_MRS,DC Marseille,site,43.33,5.36,MRS

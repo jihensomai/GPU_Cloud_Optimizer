@@ -1,0 +1,23 @@
+id,projet,nom,nb_gpu,duree_h_A100,memoire_GB,dataset,predecesseur
+J01,P01,Pré-entraînement phase 1,24,80,80,D01,
+J02,P01,Pré-entraînement phase 2,24,56,80,D01,J01
+J03,P02,SFT instructions,16,24,80,D02,J02
+J04,P02,Alignement DPO,16,16,80,D02,J03
+J05,P03,Entraînement NMT,16,40,48,D03,
+J06,P04,Modèle d'embeddings,8,20,48,D04,
+J07,P05,Détecteur v1,8,30,24,D05,
+J22,P05,Détecteur v2,8,16,24,D05,J07
+J08,P06,Segmentation satellite,16,36,48,D06,
+J09,P06,Affinage régional,8,12,48,D06,J08
+J10,P07,OCR transformer,8,40,24,D07,
+J11,P08,Diffusion latente,24,48,80,D08,
+J12,P09,ASR pré-entraînement,16,60,48,D09,
+J13,P09,ASR affinage derja,8,20,48,D09,J12
+J14,P10,TTS multi-locuteurs,8,36,24,D10,
+J15,P11,Classifieur radiologie,16,40,48,D11,
+J16,P11,Validation clinique,4,8,48,D11,J15
+J17,P12,U-Net 3D IRM,16,30,80,D12,
+J18,P13,Modèle tabulaire,4,10,24,D13,
+J19,P14,Two-tower e-commerce,8,24,48,D14,
+J20,P15,GNN streaming,16,30,80,D15,
+J21,P16,Détection fraude,8,18,24,D16,

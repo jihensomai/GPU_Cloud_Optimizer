@@ -1,0 +1,17 @@
+id,nom,equipe,valeur,deadline_jour,prerequis,exclusif_avec,donnees_sensibles
+P01,LLM Derja 7B - pré-entraînement,NLP,900,7,,,0
+P02,LLM Derja - fine-tuning chat,NLP,520,7,P01,,0
+P03,Traduction arabe-français,NLP,350,6,,,0
+P04,RAG documents administratifs,NLP,240,4,,,0
+P05,Détection de défauts textiles,VIS,400,5,,,0
+P06,Imagerie satellite des oliveraies,VIS,450,7,,,0
+P07,OCR de manuscrits arabes,VIS,300,6,,P08,0
+P08,Génération d'images (diffusion),VIS,380,7,,P07,0
+P09,Reconnaissance vocale derja,PAR,520,6,,,0
+P10,Synthèse vocale arabe,PAR,300,7,,,0
+P11,Radiologie thorax,SAN,600,6,,,1
+P12,Segmentation IRM,SAN,420,7,,,1
+P13,Prédiction des réadmissions,SAN,200,3,,,1
+P14,Recommandation e-commerce,REC,350,5,,,0
+P15,Recommandation streaming (GNN),REC,280,7,,,0
+P16,Détection de fraude bancaire,REC,330,4,,,1

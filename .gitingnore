@@ -1,0 +1,16 @@
+# Environnement virtuel
+venv/
+.venv/
+
+# Fichiers Python compilés
+__pycache__/
+*.pyc
+
+# Fichiers Gurobi
+*.log
+gurobi.lic
+
+# Système / éditeur
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,4 @@
+id,nom,lat,lon,racks_max,puissance_max_kW,pue,co2_g_kWh,pv_kWc,batterie_kWh,batterie_kW,souverain,techniciens
+TUN,DC Tunis (Charguia),36.84,10.21,6,60,1.45,460,40,120,40,1,2
+SFX,DC Sfax (Technopole),34.75,10.70,4,40,1.50,460,60,80,30,1,1
+MRS,DC Marseille (colocation),43.33,5.36,8,80,1.30,60,0,0,0,0,2
