@@ -41,7 +41,7 @@ def solve(d, scen, r1, r2):
         m.addConstr(gp.quicksum(a[e, g, j] for g in T48 for j in D) >= lam * d48[e], f"equite48[{e}]")
         m.addConstr(gp.quicksum(p["prix_interne_A100eq_h"][g] * a[e, g, j] for g in types for j in D)
                     <= E.at[e, "budget_interne_TND"] * scen.get("mult_budget_equipes", 1.0), f"budget[{e}]")
-        m.addConstrs((a.sum(e, "*", j) <= 0.35 * dem[e] for j in D), f"lissage[{e}]")
+        m.addConstrs((a.sum(e, "*", j) <= p.get("part_max_journee", 0.35) * dem[e] for j in D), f"lissage[{e}]")
     m.setObjective(p["poids_equite"] * lam + gp.quicksum(E.at[e, "priorite"] * a[e, g, j] for e in teams for g in types for j in D), GRB.MAXIMIZE)
     m.optimize()
     if m.Status != GRB.OPTIMAL:

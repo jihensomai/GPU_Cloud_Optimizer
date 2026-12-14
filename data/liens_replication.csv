@@ -1,0 +1,7 @@
+origine,destination,debit_TB_jour,cout_TB,international
+TUN,SFX,6,2,0
+SFX,TUN,6,2,0
+TUN,MRS,4,20,1
+MRS,TUN,4,20,1
+SFX,MRS,3,22,1
+MRS,SFX,3,22,1

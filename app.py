@@ -8,7 +8,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-st.set_page_config(page_title="GPU Cloud Optimizer", page_icon="🧠", layout="wide")
+st.set_page_config(page_title="GPU Cloud Optimizer", layout="wide")
 
 import ui  # noqa: E402  (après set_page_config)
 from core import data as D  # noqa: E402
@@ -38,7 +38,7 @@ def fmt(v, unit=""):
 
 
 def run_and_store(scen):
-    bar = st.progress(0.0, text="Résolution de la chaîne M1 → M8…")
+    bar = st.progress(0.0, text="Résolution de la chaîne M1 → M9…")
     res = pipeline.run(copy.deepcopy(ss.data), scen, progress=lambda m, x: bar.progress(min(1.0, x), text=m))
     bar.empty()
     if res["status"] != "ok":
@@ -46,7 +46,7 @@ def run_and_store(scen):
         return None
     ss.scenarios[scen["nom"]] = res
     ss.courant = scen["nom"]
-    st.toast(f"Scénario « {scen['nom']} » résolu en {res['kpi']['Temps de calcul (s)']:.1f} s", icon="✨")
+    st.toast(f"Scénario « {scen['nom']} » résolu en {res['kpi']['Temps de calcul (s)']:.1f} s")
     return res
 
 
@@ -59,7 +59,7 @@ def need():
     if not r:
         ui.empty_state()
         _, c, _ = st.columns([2, 1.2, 2])
-        if c.button("Lancer la chaîne maintenant", type="primary", width="stretch", icon=":material/rocket_launch:"):
+        if c.button("Lancer la chaîne maintenant", type="primary", width="stretch"):
             if run_and_store({"nom": "Référence"}):
                 st.rerun()
         st.stop()
@@ -85,6 +85,13 @@ def edit_section(title, tables=(), params=None, key=""):
                 if isinstance(v, (int, float)) and not isinstance(v, bool):
                     vals[k] = cols[i % 3].number_input(k, value=float(v), key=f"p_{key}_{k}")
                     i += 1
+                elif isinstance(v, list) and all(isinstance(x, (int, float)) for x in v):
+                    txt = cols[i % 3].text_input(f"{k} (liste)", ", ".join(str(x) for x in v), key=f"p_{key}_{k}")
+                    try:
+                        vals[k] = [type(v[0])(float(x)) if v else float(x) for x in txt.split(",") if x.strip()]
+                    except ValueError:
+                        st.warning(f"« {k} » : saisir des nombres séparés par des virgules.")
+                    i += 1
                 elif isinstance(v, dict):
                     for kk, vv in v.items():
                         v[kk] = cols[i % 3].number_input(f"{k} · {kk}", value=float(vv), key=f"p_{key}_{k}_{kk}")
@@ -94,24 +101,21 @@ def edit_section(title, tables=(), params=None, key=""):
             st.rerun()
 
 
-def dark_map(location, zoom):
-    """Carte OpenStreetMap passée en mode nuit par filtre CSS (aucune clé API nécessaire)."""
-    mp = folium.Map(location=location, zoom_start=zoom, tiles="OpenStreetMap", control_scale=False)
+def base_map(location, zoom):
+    """Carte OpenStreetMap légèrement désaturée pour faire ressortir les tracés (aucune clé API nécessaire)."""
+    mp = folium.Map(location=location, zoom_start=zoom, tiles="OpenStreetMap", control_scale=True)
     mp.get_root().header.add_child(folium.Element(
-        "<style>.leaflet-container{background:#07081a!important;font-family:Inter,sans-serif}"
-        ".leaflet-tile-pane{filter:invert(1) hue-rotate(200deg) saturate(.35) brightness(.78) contrast(1.05)}"
-        ".leaflet-control-attribution{background:rgba(7,8,26,.7)!important;color:#6b7099!important}"
-        ".leaflet-control-attribution a{color:#8b7bff!important}"
-        ".leaflet-bar a{background:#12142e!important;color:#eceeff!important;border-color:#262a52!important}"
-        ".leaflet-tooltip{background:#14173a;color:#fff;border:1px solid #8b7bff;border-radius:8px}"
-        ".leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#14173a;color:#eceeff}</style>"))
+        "<style>.leaflet-container{font-family:'Instrument Sans',sans-serif;background:#fbf3e4}"
+        ".leaflet-tile-pane{filter:sepia(.2) saturate(.75) brightness(1.03)}"
+        ".leaflet-tooltip{border:1px solid #d3c5ad;border-radius:6px;box-shadow:0 4px 12px rgba(20,18,15,.12);font-weight:500}"
+        ".leaflet-bar{border:1px solid #d3c5ad!important;box-shadow:0 1px 3px rgba(20,18,15,.1)}</style>"))
     return mp
 
 
 def label_icon(text, color):
     return folium.DivIcon(icon_size=(160, 24), icon_anchor=(-10, 12), html=(
-        f'<div style="font:600 11px Inter,sans-serif;color:#fff;white-space:nowrap;padding:3px 8px;border-radius:8px;'
-        f'background:rgba(13,15,38,.85);border:1px solid {color};box-shadow:0 0 12px {color}66;display:inline-block">{text}</div>'))
+        f'<div style="font:600 12px Instrument Sans,sans-serif;color:#14120f;white-space:nowrap;padding:3px 9px;border-radius:8px;'
+        f'background:#fffdf9;border:1px solid #d3c5ad;border-left:3px solid {color};box-shadow:0 2px 6px rgba(20,18,15,.12);display:inline-block">{text}</div>'))
 
 
 # ---------------------------------------------------------------- barre latérale
@@ -119,7 +123,7 @@ with st.sidebar:
     ui.brand()
     page = st.radio("Navigation", PAGES, label_visibility="collapsed")
     st.divider()
-    if st.button("Lancer la chaîne complète", type="primary", width="stretch", icon=":material/rocket_launch:"):
+    if st.button("Lancer la chaîne complète", type="primary", width="stretch"):
         run_and_store({"nom": "Référence"})
     if ss.scenarios:
         ss.courant = st.selectbox("Scénario affiché", list(ss.scenarios), index=list(ss.scenarios).index(ss.courant))
@@ -136,7 +140,7 @@ if page == PAGES[0]:
     ui.pipeline_svg(done=bool(ss.scenarios))
     if not ss.scenarios:
         _, c, _ = st.columns([2, 1.2, 2])
-        if c.button("Résoudre M1 → M8", type="primary", width="stretch", icon=":material/rocket_launch:", key="hero_run"):
+        if c.button("Résoudre M1 → M9", type="primary", width="stretch", key="hero_run"):
             if run_and_store({"nom": "Référence"}):
                 st.rerun()
     else:
@@ -182,16 +186,14 @@ elif page == PAGES[1]:
     edit_section("Modifier les types de GPU, les sites et le budget", ["gpu_types", "sites"], "m1", "m1")
     c1, c2 = st.columns([3, 2])
     with c1:
-        mp = dark_map([39.5, 8.5], 5)
+        mp = base_map([39.5, 8.5], 5)
         for _, s in ss.data["sites"].iterrows():
             sub = pools[pools.site == s.id]
             txt = "<br>".join(f"{p.type} : {p.noeuds} serveurs" for p in sub.itertuples()) or "aucun serveur"
             n = int(sub.noeuds.sum())
-            for rad, op in [(26 + 4 * n, .08), (14 + 3 * n, .18)]:
-                folium.CircleMarker([s.lat, s.lon], radius=float(rad), color=None, fill=True, fill_color=VIOLET, fill_opacity=op).add_to(mp)
-            folium.CircleMarker([s.lat, s.lon], radius=float(6 + 1.5 * n), color=CYAN, weight=2, fill=True, fill_color=VIOLET, fill_opacity=.9,
+            folium.CircleMarker([s.lat, s.lon], radius=float(6 + 1.5 * n), color="#14120f", weight=2.5, fill=True, fill_color=VIOLET, fill_opacity=1,
                                 popup=folium.Popup(f"<b>{s.nom}</b><br>{txt}", max_width=250), tooltip=s.nom).add_to(mp)
-            folium.Marker([s.lat, s.lon], icon=label_icon(f"{s.nom.split('(')[0].strip()} · {n * 8} GPU", CYAN if n else "#6b7099")).add_to(mp)
+            folium.Marker([s.lat, s.lon], icon=label_icon(f"{s.nom.split('(')[0].strip()} · {n * 8} GPU", AMBER if n else "#c9b994")).add_to(mp)
         mp.fit_bounds([[33.5, 4.0], [44.5, 12.0]])
         st.iframe(mp.get_root().render(), height=440)
     with c2:
@@ -211,7 +213,7 @@ elif page == PAGES[2]:
     pr["statut"] = pr.retenu.map({1: "retenu", 0: "écarté"})
     fig = px.scatter(pr, x="heures_A100eq", y="valeur", color="statut", symbol="equipe", text="id", size=[18] * len(pr),
                      color_discrete_map={"retenu": MINT, "écarté": PINK}, title="Valeur vs heures GPU demandées")
-    fig.update_traces(textposition="top center", textfont=dict(color="#c9cbef", size=10), marker=dict(line=dict(width=1, color="rgba(255,255,255,.4)")))
+    fig.update_traces(textposition="top center", textfont=dict(color="#14120f", size=11), marker=dict(line=dict(width=1, color="#fffdf9")))
     chart(fig, height=480)
     section("Portefeuille de projets", "DÉTAIL")
     st.dataframe(pr.drop(columns=["retenu"]), width="stretch", hide_index=True)
@@ -231,14 +233,15 @@ elif page == PAGES[3]:
         chart(px.bar(q, x="equipe", y="heures", color="type", title="Quotas par équipe et type de GPU (h A100-éq.)"), height=420)
     syn = r3["synthese"].copy()
     syn["prix_ombre_budget"] = syn.equipe.map(r3["prix_ombre_budget"])
-    fig = go.Figure([go.Bar(name="Demande", x=syn.equipe, y=syn.demande, marker_color="rgba(155,161,204,.22)"),
+    fig = go.Figure([go.Bar(name="Demande", x=syn.equipe, y=syn.demande, marker_color="#ead9b8"),
                      go.Bar(name="Alloué", x=syn.equipe, y=syn.allouees, marker_color=[TEAM_COL.get(e, VIOLET) for e in syn.equipe], width=.45)])
     fig.update_layout(barmode="overlay", title="Demande vs allocation", showlegend=False)
     with c2:
         chart(fig, height=420)
     hm = r3["quotas"].groupby(["equipe", "jour"]).heures.sum().unstack()
-    fig = px.imshow(hm, text_auto=".0f", aspect="auto", title="Profil journalier des quotas (h)")
-    fig.update_traces(xgap=3, ygap=3, textfont=dict(family="JetBrains Mono", size=11))
+    fig = px.imshow(hm, text_auto=".0f", aspect="auto", title="Profil journalier des quotas (h)",
+                    color_continuous_scale=[[0, "#fffaf0"], [0.45, "#f2b705"], [1, "#d9472b"]])
+    fig.update_traces(xgap=3, ygap=3, textfont=dict(family="Instrument Sans", size=12))
     chart(fig, height=360)
     section("Synthèse par équipe", "DÉTAIL")
     st.dataframe(syn, width="stretch", hide_index=True)
@@ -252,9 +255,9 @@ elif page == PAGES[4]:
           ("Dépassement de quotas", fmt(float(k["depassement_quota_h"])), "h", "alert"),
           ("Coût estimé", fmt(float(k["cout_affectation"])), "TND", "coin")])
     edit_section("Modifier les paramètres d'affectation", [], "m4", "m4")
-    fig = px.sunburst(aff, path=["site", "pool", "job"], values="duree_h", color="equipe", color_discrete_map={**TEAM_COL, "(?)": "#2a2e5c"},
+    fig = px.sunburst(aff, path=["site", "pool", "job"], values="duree_h", color="equipe", color_discrete_map={**TEAM_COL, "(?)": "#ead9b8"},
                       title="Site → pool → job (taille = durée)")
-    fig.update_traces(marker=dict(line=dict(color="#07081a", width=2)), insidetextfont=dict(family="Inter", color="#fff"))
+    fig.update_traces(marker=dict(line=dict(color="#fffdf9", width=1.5)), insidetextfont=dict(family="Instrument Sans", color="#fff"))
     chart(fig, height=620)
     section("Affectations", "DÉTAIL")
     st.dataframe(aff, width="stretch", hide_index=True)
@@ -270,20 +273,18 @@ elif page == PAGES[5]:
     edit_section("Modifier le réseau et les datasets", ["reseau_arcs", "datasets"], "m5", "m5")
     nodes = ss.data["reseau_noeuds"].set_index("id")
     use = r5["utilisation_liens"].set_index(["origine", "destination"])
-    mp = dark_map([42, 8], 5)
+    mp = base_map([42, 8], 5)
     for a in ss.data["reseau_arcs"].itertuples():
         tb = use.TB.get((a.origine, a.destination), 0.0)
         u = use.taux_utilisation.get((a.origine, a.destination), 0.0)
-        col = PINK if u > 0.8 else AMBER if u > 0.4 else CYAN if tb > 0 else "#3a3f6e"
+        col = PINK if u > 0.8 else AMBER if u > 0.4 else VIOLET if tb > 0 else "#b8a98a"
         pts = [[nodes.at[a.origine, "lat"], nodes.at[a.origine, "lon"]], [nodes.at[a.destination, "lat"], nodes.at[a.destination, "lon"]]]
-        if tb > 0:
-            folium.PolyLine(pts, weight=float(8 + tb / 3), color=col, opacity=.18).add_to(mp)
         folium.PolyLine(pts, weight=float(1.5 + tb / 6), color=col, opacity=.95, dash_array=None if tb > 0 else "4 6",
                         tooltip=f"{a.origine} → {a.destination} : {tb:.1f} TB ({u:.0%})").add_to(mp)
-    tcol = {"source": CYAN, "transit": "#9ba1cc", "site": VIOLET}
+    tcol = {"source": MINT, "transit": "#14120f", "site": PINK}
     for n in nodes.itertuples():
         c = tcol.get(n.type, VIOLET)
-        folium.CircleMarker([n.lat, n.lon], radius=12 if n.type == "site" else 7, color=c, weight=2, fill=True, fill_color="#0d0f26",
+        folium.CircleMarker([n.lat, n.lon], radius=12 if n.type == "site" else 7, color=c, weight=2, fill=True, fill_color="#ffffff",
                             fill_opacity=1, tooltip=f"{n.nom} ({n.type})").add_to(mp)
         if n.type == "site":
             folium.Marker([n.lat, n.lon], icon=label_icon(n.nom, c)).add_to(mp)
@@ -297,9 +298,9 @@ elif page == PAGES[5]:
         arr["jour"] = arr.jour + 1
         fig = px.bar(arr, x="jour", y="TB", title="Volume arrivé par jour (TB)", color_discrete_sequence=[CYAN])
         chart(fig, height=500)
-    html_legend = (f'<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:.78rem;color:#9ba1cc;margin:.6rem 0 0">'
-                   f'<span><b style="color:{CYAN}">━</b> utilisé</span><span><b style="color:{AMBER}">━</b> &gt; 40 %</span>'
-                   f'<span><b style="color:{PINK}">━</b> &gt; 80 % (saturé)</span><span><b style="color:#3a3f6e">┅</b> inutilisé</span></div>')
+    html_legend = (f'<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:.85rem;font-weight:600;color:#14120f;margin:.6rem 0 0">'
+                   f'<span><b style="color:{VIOLET}">━</b> utilisé</span><span><b style="color:{AMBER}">━</b> &gt; 40 %</span>'
+                   f'<span><b style="color:{PINK}">━</b> &gt; 80 % (saturé)</span><span><b style="color:#b8a98a">┅</b> inutilisé</span></div>')
     st.markdown(html_legend, unsafe_allow_html=True)
     section("Produits transportés", "DÉTAIL")
     st.dataframe(r5["produits"], width="stretch", hide_index=True)
@@ -318,20 +319,20 @@ elif page == PAGES[6]:
     pl["Tâche"] = pl.job + " · " + pl.nom
     fig = px.timeline(pl, x_start="Début", x_end="Fin", y="pool", color="equipe", text="job", color_discrete_map=TEAM_COL,
                       hover_data=["nom", "nb_gpu", "retard_slots"], title="Diagramme de Gantt par pool de GPU")
-    fig.update_traces(marker=dict(cornerradius=6, line=dict(width=1, color="#07081a")), textfont=dict(family="JetBrains Mono", size=10, color="#fff"),
+    fig.update_traces(marker=dict(line=dict(width=1, color="#fffdf9")), textfont=dict(family="Instrument Sans", size=11, color="#fff"),
                       selector=dict(type="bar"))
     for _, row in pl.iterrows():
         fig.add_scatter(x=[slot_time(d, row.deadline_slot)], y=[row.pool], mode="markers",
-                        marker=dict(symbol="line-ns-open", size=16, color="rgba(255,255,255,.75)", line=dict(width=2)),
+                        marker=dict(symbol="line-ns-open", size=18, color="#14120f", line=dict(width=3)),
                         showlegend=False, hoverinfo="skip")
     fig.update_layout(barmode="overlay")
     chart(fig, height=420)
-    st.caption("Les traits verticaux blancs marquent les deadlines de chaque job.")
+    st.caption("Les traits verticaux noirs marquent les deadlines de chaque job.")
     if r6["reportes"]:
         st.warning("Jobs reportés à la semaine suivante : " + ", ".join(r6["reportes"]), icon=":material/schedule:")
     oc = r6["occupation"].copy()
     oc["temps"] = [slot_time(d, t) for t in oc.slot]
-    fig = px.area(oc, x="temps", y="gpus_occupes", color="pool", title="GPU occupés par pool", line_shape="spline")
+    fig = px.area(oc, x="temps", y="gpus_occupes", color="pool", title="GPU occupés par pool", line_shape="hv")
     fig.update_traces(line=dict(width=1.5))
     chart(fig, height=380)
     section("Planning détaillé", "DÉTAIL")
@@ -352,17 +353,17 @@ elif page == PAGES[7]:
     s = pf[pf.site == site].copy()
     s["temps"] = [slot_time(d, t) for t in s.slot]
     fig = go.Figure()
-    for col, name, c in [("reseau_kW", "Réseau", "rgba(155,161,204,.45)"), ("pv_kW", "Solaire", AMBER), ("batterie_kW", "Batterie (+ décharge)", MINT)]:
+    for col, name, c in [("reseau_kW", "Réseau", "#c9b994"), ("pv_kW", "Solaire", AMBER), ("batterie_kW", "Batterie (+ décharge)", MINT)]:
         fig.add_bar(x=s.temps, y=s[col], name=name, marker_color=c)
-    fig.add_scatter(x=s.temps, y=s.charge_kW, name="Charge planifiée (M6)", line=dict(color="#ffffff", dash="dot", width=1.5))
+    fig.add_scatter(x=s.temps, y=s.charge_kW, name="Charge planifiée (M6)", line=dict(color="#14120f", dash="dot", width=2))
     fig.add_scatter(x=s.temps, y=s.charge_decalee_kW, name="Charge après décalage", line=dict(color=VIOLET, width=2.5))
     fig.add_scatter(x=s.temps, y=s.prix, name="Prix (TND/kWh)", yaxis="y2", line=dict(color=PINK, shape="hv", width=2))
     fig.update_layout(barmode="relative", bargap=0.15, title=f"Bilan de puissance · {site}", yaxis_title="kW",
                       yaxis2=dict(overlaying="y", side="right", title="TND/kWh", rangemode="tozero", showgrid=False, tickfont=dict(color=PINK)),
                       legend=dict(orientation="h", y=-0.15))
     chart(fig, height=480)
-    fig = px.area(s, x="temps", y="soc_kWh", title="État de charge de la batterie (kWh)", color_discrete_sequence=[MINT], line_shape="spline")
-    fig.update_traces(fillcolor="rgba(62,240,168,.12)")
+    fig = px.area(s, x="temps", y="soc_kWh", title="État de charge de la batterie (kWh)", color_discrete_sequence=[MINT], line_shape="hv")
+    fig.update_traces(fillcolor="rgba(92,154,46,.25)", line=dict(width=2.5))
     chart(fig, height=320)
 
 elif page == PAGES[8]:
@@ -376,7 +377,7 @@ elif page == PAGES[8]:
     pm = r8["planning"].copy()
     pm["Début"] = [slot_time(d, t) for t in pm.debut_slot]
     pm["Fin"] = [slot_time(d, t) for t in pm.fin_slot]
-    pm["ligne"] = "🔧 " + pm.site
+    pm["ligne"] = "Maintenance " + pm.site
     pl = r["m6"]["planning"].copy()
     pl["Début"] = [slot_time(d, t) for t in pl.debut_slot]
     pl["Fin"] = [slot_time(d, t) for t in pl.fin_slot]
@@ -384,26 +385,76 @@ elif page == PAGES[8]:
     pl["nom"] = pl.job
     both = pd.concat([pl.assign(nature="Entraînement"), pm.assign(nature="Maintenance")])
     fig = px.timeline(both, x_start="Début", x_end="Fin", y="ligne", color="nature", text="nom",
-                      color_discrete_map={"Entraînement": "rgba(139,123,255,.35)", "Maintenance": PINK},
+                      color_discrete_map={"Entraînement": "#cfe0f5", "Maintenance": PINK},
                       title="Maintenance placée dans les creux d'activité")
-    fig.update_traces(marker=dict(cornerradius=6), textfont=dict(family="JetBrains Mono", size=10, color="#fff"), selector=dict(type="bar"))
+    fig.update_traces(marker=dict(line=dict(width=0.5, color="#fffdf9")), textfont=dict(family="Instrument Sans", size=10, color="#14120f"), selector=dict(name="Entraînement"))
+    fig.update_traces(marker=dict(line=dict(width=0.5, color="#fffdf9")), textfont=dict(family="Instrument Sans", size=10, color="#fff"), selector=dict(name="Maintenance"))
     chart(fig, height=440)
     section("Plan d'interventions", "DÉTAIL")
     st.dataframe(pm.drop(columns=["ligne"]), width="stretch", hide_index=True)
 
+elif page == PAGES[9]:
+    ui.module_header(8)
+    r = need(); r9 = r["m9"]; d = ss.data
+    k = r9["kpi"]
+    sp = r9["site_panne"]
+    kpis([("Données répliquées", fmt(k["volume_replique_TB"]), "TB", "database"), ("Coût de réplication", fmt(k["cout_replication"]), "TND", "coin"),
+          ("Valeur protégée", f"{k['protection']:.0%}", "", "shield", f"{k['elements_non_proteges']} élément(s) sans copie", k["protection"]),
+          (f"Perte si panne {sp}", fmt(k["perte_panne"]), "TND", "alert", f"{fmt(k['perte_panne_sans'])} TND sans réplication"),
+          ("Jobs relançables ailleurs", k["jobs_relancables"], f"/ {k['checkpoints_site_panne']}", "refresh")],
+         accent=[ui.CYPRES, AMBER, MINT, PINK, CYAN])
+    edit_section("Modifier le stockage, les liens de réplication et le budget", ["sites", "liens_replication"], "m9", "m9")
+    plan, imp = r9["plan"], r9["impact"]
+    sites = d["sites"].set_index("id")
+    c1, c2 = st.columns([3, 2])
+    with c1:
+        mp = base_map([37.5, 8], 6)
+        flux = plan[plan.protege == 1].groupby(["site", "copie_sur"]).agg(TB=("taille_TB", "sum"), n=("element", "count")).reset_index()
+        for l in d["liens_replication"].itertuples():
+            f = flux[(flux.site == l.origine) & (flux.copie_sur == l.destination)]
+            if len(f) == 0 and ((flux.site == l.destination) & (flux.copie_sur == l.origine)).any():
+                continue
+            tb = float(f.TB.sum())
+            pts = [[sites.at[l.origine, "lat"], sites.at[l.origine, "lon"]], [sites.at[l.destination, "lat"], sites.at[l.destination, "lon"]]]
+            folium.PolyLine(pts, weight=float(2 + tb / 3), color=ui.CYPRES if tb > 0 else "#b8a98a", opacity=.95,
+                            dash_array=None if tb > 0 else "4 6",
+                            tooltip=f"{l.origine} → {l.destination} : {tb:.1f} TB copiés · {l.debit_TB_jour} TB/j · {l.cout_TB} TND/TB").add_to(mp)
+        lib = r9["stockage_libre"]
+        for s in sites.itertuples():
+            c = PINK if s.Index == sp else (MINT if s.souverain else VIOLET)
+            folium.CircleMarker([s.lat, s.lon], radius=13, color=c, weight=3, fill=True, fill_color="#ffffff", fill_opacity=1,
+                                tooltip=f"{s.nom} · stockage libre {float(lib.get(s.Index, 0)):.0f} / {s.stockage_TB} TB").add_to(mp)
+            folium.Marker([s.lat, s.lon], icon=label_icon(s.nom + (" · en panne" if s.Index == sp else ""), c)).add_to(mp)
+        mp.fit_bounds([[sites.lat.min() - 1, sites.lon.min() - 1], [sites.lat.max() + 1, sites.lon.max() + 1]])
+        st.iframe(mp.get_root().render(), height=480)
+    with c2:
+        im = imp.melt(id_vars="site", value_vars=["perte_sans_replication", "perte_avec_replication"], var_name="cas", value_name="TND")
+        im["cas"] = im.cas.map({"perte_sans_replication": "Sans réplication", "perte_avec_replication": "Avec le plan M9"})
+        fig = px.bar(im, x="site", y="TND", color="cas", barmode="group", title="Perte si le site tombe en panne (TND)",
+                     color_discrete_map={"Sans réplication": PINK, "Avec le plan M9": ui.CYPRES})
+        fig.update_layout(legend=dict(orientation="h", y=-0.18, title=None))
+        chart(fig, height=480)
+    st.markdown(f'<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:.85rem;font-weight:600;color:#14120f;margin:.6rem 0 0">'
+                f'<span><b style="color:{ui.CYPRES}">━</b> copies planifiées</span><span><b style="color:#b8a98a">┅</b> lien inutilisé</span>'
+                f'<span><b style="color:{MINT}">●</b> site souverain</span><span><b style="color:{PINK}">●</b> site simulé en panne</span></div>',
+                unsafe_allow_html=True)
+    section("Plan de réplication", "DÉTAIL", "où part la copie de chaque checkpoint et dataset")
+    st.dataframe(plan, width="stretch", hide_index=True)
+    section("Impact d'une panne, site par site", "SIMULATION")
+    st.dataframe(imp, width="stretch", hide_index=True)
+
 else:
-    ui.html(f'''<div class="mod" style="--a:{CYAN}"><div class="mod-num">∑</div><div class="mod-body">
-    <div class="mod-kick">ANALYSE DE SENSIBILITÉ <span class="badge">M1 → M8</span></div>
-    <div class="mod-title">Scénarios & comparaison</div>
-    <div class="mod-desc">Chaque scénario relance <b>toute la chaîne</b> avec des paramètres modifiés : panne, flambée des prix, coupure réseau…
-    puis les compare côte à côte.</div></div></div>''')
+    ui.page_header("Analyse de sensibilité sur toute la chaîne", "Scénarios et comparaison",
+                   "Chaque scénario relance toute la chaîne avec des paramètres modifiés (panne, hausse des prix, coupure réseau…), "
+                   "puis les résultats sont comparés côte à côte.")
     section("Scénarios prédéfinis", "STRESS-TESTS", "un clic = une résolution complète")
     presets = {"Panne d'un serveur H100": ({"pannes": {"TUN-H100": 1}}, ":material/memory:"),
                "Électricité +60 %": ({"mult_prix_elec": 1.6}, ":material/bolt:"),
                "Budget -25 %": ({"mult_budget": 0.75}, ":material/savings:"),
                "Câble international coupé": ({"mult_capacite_internationale": 0.2}, ":material/cable:"),
                "Deadlines avancées d'1 jour": ({"decalage_deadline_jours": 1}, ":material/event_upcoming:"),
-               "Durées +30 %": ({"mult_duree": 1.3}, ":material/hourglass_top:")}
+               "Durées +30 %": ({"mult_duree": 1.3}, ":material/hourglass_top:"),
+               "Panne du site de Tunis": ({"panne_site": "TUN", "jour_panne": 5}, ":material/domain_disabled:")}
     with st.container(key="presets"):
         cols = st.columns(3)
         for i, (nom, (sc, ic)) in enumerate(presets.items()):
@@ -422,9 +473,12 @@ else:
         mt = c.slider("Techniciens disponibles", 0.5, 2.0, 1.0, 0.5)
         pools = current()["m1"]["pools"].pool.tolist() if current() else []
         pannes = c.multiselect("Serveurs en panne (1 nœud par pool choisi)", pools)
-        if st.form_submit_button("Lancer ce scénario", type="primary", icon=":material/science:"):
+        sp = a.selectbox("Site entier en panne", ["Aucun"] + ss.data["sites"].id.tolist())
+        jp = b.slider("Jour de la panne de site", 1, int(ss.data["params"]["general"]["nb_jours"]), 5)
+        if st.form_submit_button("Lancer ce scénario", type="primary"):
             run_and_store({"nom": nom, "mult_budget": mb, "mult_prix_elec": me, "mult_capacite_internationale": mi, "mult_duree": md,
-                           "decalage_deadline_jours": dd, "prix_co2_t": co2, "mult_techniciens": mt, "pannes": {p: 1 for p in pannes}})
+                           "decalage_deadline_jours": dd, "prix_co2_t": co2, "mult_techniciens": mt, "pannes": {p: 1 for p in pannes},
+                           **({"panne_site": sp, "jour_panne": jp} if sp != "Aucun" else {})})
     if ss.scenarios:
         comp = pd.DataFrame({n: r["kpi"] for n, r in ss.scenarios.items()})
         num = comp.T.astype(float).reset_index(names="scénario")
@@ -446,7 +500,7 @@ else:
                     vals.append(ser.min() / row[col] if row[col] else 1)
             c = PAL[i % len(PAL)]
             fig.add_scatterpolar(r=vals + vals[:1], theta=list(axes) + list(axes)[:1], name=row["scénario"], line=dict(color=c, width=2),
-                                 fill="toself", fillcolor=c + "22", marker=dict(size=6))
+                                 fill="toself", fillcolor=c + "26", marker=dict(size=6, line=dict(width=1, color="#fffdf9")))
         fig.update_layout(title="Profil des scénarios (1 = meilleur scénario sur l'axe)", polar=dict(radialaxis=dict(range=[0, 1.05])),
                           legend=dict(orientation="h", y=-0.08), margin=dict(l=80, r=80, t=70, b=50))
         c0, c1 = st.columns([1.1, 1])

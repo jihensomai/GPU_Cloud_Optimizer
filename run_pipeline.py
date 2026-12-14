@@ -1,4 +1,4 @@
-"""Exécution en ligne de commande : chaîne complète M1->M8 sur plusieurs scénarios.
+"""Exécution en ligne de commande : chaîne complète M1->M9 sur plusieurs scénarios.
 
 Usage : python run_pipeline.py [dossier_donnees]
 Résultats : results/comparaison_scenarios.csv et un classeur Excel par scénario.
@@ -18,6 +18,7 @@ SCENARIOS = [
     {"nom": "Câble international coupé", "mult_capacite_internationale": 0.2},
     {"nom": "Deadlines avancées 1 j", "decalage_deadline_jours": 1},
     {"nom": "Durées +30 %", "mult_duree": 1.3},
+    {"nom": "Panne du site de Tunis", "panne_site": "TUN", "jour_panne": 5},
 ]
 
 if __name__ == "__main__":

@@ -8,7 +8,8 @@ from pathlib import Path
 import pandas as pd
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-TABLES = ["gpu_types", "sites", "equipes", "projets", "jobs", "datasets", "reseau_noeuds", "reseau_arcs", "tarifs", "maintenance"]
+TABLES = ["gpu_types", "sites", "equipes", "projets", "jobs", "datasets", "reseau_noeuds", "reseau_arcs", "tarifs", "maintenance",
+          "liens_replication"]
 
 
 def dist_m(a, b):

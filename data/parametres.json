@@ -10,7 +10,8 @@
     "taux_utilisation": 0.85,
     "min_noeuds_80GB": 3,
     "min_noeuds_48GB_plus": 4,
-    "grand_pool_noeuds": 3
+    "grand_pool_noeuds": 3,
+    "min_noeuds_pool_souverain": 2
   },
   "m2": {
     "marge_capacite": 0.9,
@@ -23,28 +24,35 @@
       "A100": 8,
       "L40S": 7,
       "RTX4090": 6
-    }
+    },
+    "part_max_journee": 0.35
   },
   "m4": {
     "tolerance_quota": 0.1,
     "cout_energie_kWh_moyen": 0.4,
     "cout_TB_hors_site": 15,
-    "poids_duree": 2
+    "poids_duree": 2,
+    "penalite_depassement_quota": 400,
+    "paquet_depassement_h": 10
   },
   "m5": {
-    "poids_arrivee_precoce": 3
+    "poids_arrivee_precoce": 3,
+    "penalite_non_livre_TB": 10000
   },
   "m6": {
     "cout_allumage_pool": 120,
     "puissance_veille_kW_par_noeud": 0.6,
     "penalite_retard_slot": 1.0,
-    "penalite_rejet": 50
+    "penalite_rejet": 50,
+    "ecart_optimalite": 0.01
   },
   "m7": {
     "part_flexible": 0.15,
     "rendement_batterie": 0.92,
     "prix_co2_t": 40,
-    "penalite_delestage_kWh": 5
+    "penalite_delestage_kWh": 5,
+    "soc_initial": 0.5,
+    "soc_final_min": 0.5
   },
   "m8": {
     "heures_travail": [
@@ -55,5 +63,13 @@
     "cout_heure_sup_slot": 180,
     "valeur_gpu_h": 6,
     "penalite_charge_site": 400
+  },
+  "m9": {
+    "taille_checkpoint_Go_par_GPU": 40,
+    "valeur_gpu_h": 6,
+    "penalite_retransfert_TB": 150,
+    "part_bande_passante": 0.5,
+    "budget_TND": 3000,
+    "poids_site_a_risque": 3
   }
 }

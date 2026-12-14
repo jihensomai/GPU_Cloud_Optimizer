@@ -1,16 +1,29 @@
-"""Couche visuelle de GPU Cloud Optimizer : thème « Silicon Nocturne », composants HTML et gabarit Plotly."""
+"""Couche visuelle de GPU Cloud Optimizer : thème « Méditerranée vive ».
+
+Aplats de couleurs franches (bleu Sidi Bou Saïd, safran, brique, olive, turquoise, bougainvillier) sur fond crème,
+contours encre épais, ombres décalées nettes, motif de zellige, et quelques animations (apparition, clic, paquets
+de données qui circulent sur le schéma de la chaîne).
+"""
 import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
 
 # ---------------------------------------------------------------- palette
-BG, INK, MUTED = "#07081a", "#eceeff", "#9ba1cc"
-VIOLET, CYAN, PINK, AMBER, MINT, BLUE, LILAC, CORAL = (
-    "#8b7bff", "#3ee0f0", "#ff5fa2", "#ffb547", "#3ef0a8", "#5b8cff", "#c084fc", "#ff7a59")
-PAL = [VIOLET, CYAN, PINK, AMBER, MINT, BLUE, LILAC, CORAL]
-TEAM_COL = {"NLP": VIOLET, "VIS": PINK, "PAR": CYAN, "SAN": CORAL, "REC": AMBER}
-# une teinte par module, du violet au rose en passant par le cyan
-MOD_COL = ["#8b7bff", "#7a8cff", "#5ba8ff", "#3ec7f0", "#3ee0d0", "#3ef0a8", "#ffb547", "#ff5fa2"]
+CREAM, PAPER, INK, MUTED = "#f7f2e9", "#fffdf9", "#14120f", "#6b6357"
+BLEU, SAFRAN, BRIQUE, OLIVE, TURQ, BOUG, ORANGE, NUIT, CYPRES = (
+    "#1f5fbf", "#f2b705", "#d9472b", "#5c9a2e", "#1595a0", "#d63f7a", "#ef7d22", "#183f80", "#0e6b57")
+# noms historiques conservés (utilisés par app.py)
+VIOLET, CYAN, PINK, AMBER, MINT, BLUE, LILAC, CORAL = BLEU, TURQ, BRIQUE, SAFRAN, OLIVE, NUIT, BOUG, ORANGE
+PAL = [BLEU, SAFRAN, BRIQUE, OLIVE, TURQ, BOUG, ORANGE, NUIT]
+TEAM_COL = {"NLP": BLEU, "VIS": BRIQUE, "PAR": TURQ, "SAN": OLIVE, "REC": SAFRAN}
+MOD_COL = [BLEU, SAFRAN, BRIQUE, OLIVE, TURQ, BOUG, ORANGE, NUIT, CYPRES]
+LIGHT = {SAFRAN, ORANGE}  # fonds clairs : texte encre
+
+
+def on(color):
+    """Couleur de texte lisible sur un aplat."""
+    return INK if color in LIGHT else PAPER
+
 
 MODULES = [
     dict(code="M1", court="Flotte GPU", titre="Achat de la flotte GPU", type="PLNE",
@@ -37,10 +50,16 @@ MODULES = [
     dict(code="M8", court="Maintenance", titre="Planification de la maintenance", type="PLM",
          desc="Placer les interventions dans les creux d'activité en respectant fenêtres et disponibilité des techniciens.",
          recoit=["M1", "M6", "M7"], transmet=["plan d'interventions"]),
+    dict(code="M9", court="Résilience", titre="Sécurité et résilience des données", type="PLNE",
+         desc="Choisir où répliquer les checkpoints et les datasets pour qu'une panne de site ne fasse rien perdre, sous budget de stockage "
+              "et de bande passante ; les données sensibles restent répliquées en Tunisie (Tunis ↔ Sfax).",
+         recoit=["M1", "M4", "M5", "M6"], transmet=["plan de réplication", "impact d'une panne"]),
 ]
 
 # ---------------------------------------------------------------- icônes (traits 24×24)
 _ICONS = {
+    "shield": '<path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    "refresh": '<path d="M20 11a8 8 0 0 0-14.5-4.5L3 9M3 4v5h5M4 13a8 8 0 0 0 14.5 4.5L21 15M21 20v-5h-5"/>',
     "cpu": '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>',
     "server": '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/>',
     "coin": '<circle cx="12" cy="12" r="9"/><path d="M14.5 9a2.5 2.5 0 0 0-2.5-1.5h-1a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-1a2.5 2.5 0 0 1-2.5-1.5M12 6v1.5M12 16.5V18"/>',
@@ -57,18 +76,16 @@ _ICONS = {
     "leaf": '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.2-6.1"/>',
     "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     "wrench": '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9l-3.8 3.8z"/>',
-    "send": '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
     "down": '<polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/>',
     "flag": '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/>',
     "star": '<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3"/>',
     "calendar": '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
-    "globe": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
 }
 
 
 def icon(name, size=18):
     return (f'<svg class="ico" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-            f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{_ICONS.get(name, _ICONS["pulse"])}</svg>')
+            f'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">{_ICONS.get(name, _ICONS["pulse"])}</svg>')
 
 
 def html(s):
@@ -76,199 +93,167 @@ def html(s):
     st.markdown(" ".join(line.strip() for line in s.splitlines() if line.strip()), unsafe_allow_html=True)
 
 
+# motif de zellige (étoile à huit branches), en data-URI
+def _tile(color, op):
+    c = color.replace("#", "%23")
+    return ("url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'>"
+            f"<g fill='none' stroke='{c}' stroke-opacity='{op}' stroke-width='1.6'>"
+            "<rect x='17' y='17' width='22' height='22'/><rect x='17' y='17' width='22' height='22' transform='rotate(45 28 28)'/>"
+            "<circle cx='28' cy='28' r='4'/><path d='M0 0l8 8M56 0l-8 8M0 56l8-8M56 56l-8-8'/></g></svg>\")")
+
+
+TILE_SOFT, TILE_LIGHT = _tile(BLEU, 0.10), _tile(PAPER, 0.22)
+
 # ---------------------------------------------------------------- feuille de style
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=Space+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap');
-:root{--bg:#07081a;--bg2:#0d0f26;--ink:#eceeff;--muted:#9ba1cc;--dim:#6b7099;--line:rgba(139,123,255,.16);--line2:rgba(139,123,255,.28);
---glass:linear-gradient(160deg,rgba(28,31,72,.72),rgba(14,16,40,.62));--violet:#8b7bff;--cyan:#3ee0f0;--pink:#ff5fa2;--amber:#ffb547;--mint:#3ef0a8;
---grad:linear-gradient(100deg,#8b7bff 0%,#3ee0f0 55%,#ff5fa2 100%);--r:20px;--head:'Space Grotesk',sans-serif;--mono:'JetBrains Mono',monospace}
-
-/* ---------- fond : aurores + grille de circuit ---------- */
-.stApp{background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif}
-.stApp::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
- background:radial-gradient(900px 520px at 12% -8%,rgba(139,123,255,.30),transparent 60%),
- radial-gradient(800px 600px at 105% 20%,rgba(62,224,240,.14),transparent 60%),
- radial-gradient(700px 500px at 60% 115%,rgba(255,95,162,.14),transparent 60%);animation:aurora 18s ease-in-out infinite alternate}
-.stApp::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.55;
- background-image:linear-gradient(rgba(139,123,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(139,123,255,.06) 1px,transparent 1px);
- background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 75%)}
-@keyframes aurora{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-2%,3%,0) scale(1.08)}}
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400;500;600;700&display=swap');
+:root{--cream:#f7f2e9;--paper:#fffdf9;--ink:#14120f;--muted:#6b6357;--rule:#e4d9c6;--rule2:#d3c5ad;--bleu:#1f5fbf;--safran:#f2b705;--brique:#d9472b;
+--olive:#5c9a2e;--turq:#1595a0;--boug:#d63f7a;--orange:#ef7d22;--nuit:#183f80;--line:1px solid var(--rule);
+--sh:0 1px 2px rgba(20,18,15,.05),0 6px 18px -8px rgba(20,18,15,.12);
+--disp:'Bricolage Grotesque',system-ui,sans-serif;--body:'Instrument Sans',system-ui,sans-serif}
+.stApp{background:var(--cream);color:var(--ink);font-family:var(--body)}
 [data-testid="stHeader"]{background:transparent}
 [data-testid="stAppDeployButton"],[data-testid="stDecoration"]{display:none}
-[data-testid="stMainBlockContainer"]{padding-top:2.2rem;padding-bottom:5rem;max-width:1420px;position:relative;z-index:1}
-h1,h2,h3,h4{font-family:var(--head)!important;letter-spacing:-.02em}
-::selection{background:rgba(139,123,255,.45)}
+[data-testid="stMainBlockContainer"]{padding-top:2rem;padding-bottom:5rem;max-width:1380px}
+h1,h2,h3,h4{font-family:var(--disp)!important;letter-spacing:-.01em}
+::selection{background:#f9e3a0;color:var(--ink)}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
 /* ---------- barre latérale ---------- */
-[data-testid="stSidebar"]{background:linear-gradient(180deg,#0b0d26 0%,#080a1e 100%);border-right:1px solid var(--line)}
-[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{padding-top:1rem}
-.brand{display:flex;align-items:center;gap:12px;margin:0 0 1.6rem}
-.brand svg{filter:drop-shadow(0 0 12px rgba(139,123,255,.55))}
-.brand-name{font-family:var(--head);font-weight:700;font-size:1.15rem;line-height:1.05;color:var(--ink)}
-.brand-name span{display:block;font-family:var(--mono);font-size:.62rem;font-weight:500;letter-spacing:.32em;color:var(--cyan);margin-top:4px}
+[data-testid="stSidebar"]{background:#f1eadd;border-right:var(--line)}
+.brand{display:flex;align-items:center;gap:12px;margin:0 0 1.3rem}
+.brand-tiles{display:grid;grid-template-columns:repeat(2,14px);gap:3px}
+.brand-tiles i{width:14px;height:14px;border-radius:3px;display:block}
+.brand-tiles i:nth-child(1){background:var(--bleu)}.brand-tiles i:nth-child(2){background:var(--safran)}
+.brand-tiles i:nth-child(3){background:var(--brique)}.brand-tiles i:nth-child(4){background:var(--olive)}
+.brand-name{font-family:var(--disp);font-weight:700;font-size:1.25rem;line-height:1;color:var(--ink)}
+.brand-sub{font-size:.78rem;color:var(--muted);margin-top:4px;font-weight:500}
 [data-testid="stSidebar"] [role="radiogroup"]{gap:2px}
-[data-testid="stSidebar"] [role="radiogroup"]>div{position:relative;width:100%}
-[data-testid="stSidebar"] [data-testid="stRadioOption"]{width:100%;padding:9px 12px;border-radius:12px;margin:0;
- border:1px solid transparent;transition:all .25s ease;cursor:pointer}
+[data-testid="stSidebar"] [role="radiogroup"]>div,[data-testid="stSidebar"] [role="radiogroup"] label{position:relative;width:100%}
+[data-testid="stSidebar"] [data-testid="stRadioOption"]{width:100%;padding:6px 12px;margin:0;border-radius:7px;border-left:3px solid transparent;
+ cursor:pointer;transition:background .15s}
 [data-testid="stSidebar"] [data-testid="stRadioOption"]>div>div:not([data-testid="stMarkdownContainer"]){display:none}
-[data-testid="stSidebar"] [data-testid="stRadioOption"] p{font-size:.9rem;color:var(--muted);transition:color .25s}
-[data-testid="stSidebar"] [data-testid="stRadioOption"]:hover{background:rgba(139,123,255,.08)}
-[data-testid="stSidebar"] [data-testid="stRadioOption"]:hover p{color:var(--ink)}
-[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"]{background:linear-gradient(90deg,rgba(139,123,255,.22),rgba(62,224,240,.06));
- border-color:var(--line2);box-shadow:inset 3px 0 0 var(--violet),0 8px 24px -12px rgba(139,123,255,.6)}
-[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"] p{color:#fff;font-weight:600}
-[data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(1){margin-top:22px}
-[data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(2),[data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(10){margin-top:34px}
+[data-testid="stSidebar"] [data-testid="stRadioOption"] p{font-size:.92rem;font-weight:500;color:#3a352d}
+[data-testid="stSidebar"] [data-testid="stRadioOption"]:hover{background:#e8dfcd}
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"]{background:var(--paper);border-left-color:var(--brique);box-shadow:var(--sh)}
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"] p{font-weight:700;color:var(--ink)}
+[data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(1),
+[data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(2),
+[data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(11){margin-top:28px}
 [data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(1)::before,
 [data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(2)::before,
-[data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(10)::before{position:absolute;top:-21px;left:12px;font-family:var(--mono);
- font-size:.62rem;letter-spacing:.22em;color:var(--dim);pointer-events:none}
-[data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(1)::before{content:"DÉMARRER"}
-[data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(2)::before{content:"CHAÎNE D'OPTIMISATION"}
-[data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(10)::before{content:"ANALYSE"}
-[data-testid="stSidebar"] hr{border-color:var(--line);margin:1.3rem 0}
-.side-card{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin:.3rem 0 .8rem}
-.side-card .lbl{font-family:var(--mono);font-size:.62rem;letter-spacing:.2em;color:var(--dim)}
-.side-card .scen{font-family:var(--head);font-weight:600;font-size:1.02rem;margin:4px 0 10px;display:flex;align-items:center;gap:8px}
-.side-card .scen i{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px var(--mint);animation:blink 2s infinite}
-.tbar{display:grid;grid-template-columns:26px 1fr 44px;align-items:center;gap:8px;margin:5px 0;font-family:var(--mono);font-size:.68rem;color:var(--muted)}
-.tbar b{font-weight:500;color:var(--ink)} .tbar em{font-style:normal;text-align:right}
-.tbar div{height:5px;border-radius:9px;background:rgba(255,255,255,.06);overflow:hidden}
-.tbar div span{display:block;height:100%;border-radius:9px;background:var(--c);box-shadow:0 0 8px var(--c);animation:grow 1s cubic-bezier(.2,.8,.2,1) both}
-.side-empty{font-size:.8rem;color:var(--dim);line-height:1.5;margin-top:.6rem}
+[data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(11)::before{position:absolute;top:-22px;left:12px;font-family:var(--body);
+ font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);pointer-events:none}
+[data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(1)::before{content:"Données"}
+[data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(2)::before{content:"Modules d'optimisation"}
+[data-testid="stSidebar"] [role="radiogroup"]>div:nth-child(11)::before{content:"Analyse"}
+[data-testid="stSidebar"] hr{border-color:var(--rule2);opacity:1;margin:1.2rem 0}
+.side-card{background:var(--paper);border:var(--line);border-radius:10px;box-shadow:var(--sh);padding:11px 12px 9px;margin:.3rem 0 .9rem}
+.side-card .lbl{font-size:.72rem;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.side-card .scen{font-family:var(--disp);font-weight:700;font-size:1.02rem;margin:2px 0 8px}
+.tbar{display:grid;grid-template-columns:24px 1fr 42px;align-items:center;gap:7px;margin:4px 0;font-size:.74rem;font-variant-numeric:tabular-nums}
+.tbar b{font-weight:700} .tbar em{font-style:normal;text-align:right;color:var(--muted)}
+.tbar div{height:6px;border-radius:3px;background:#ece3d3;overflow:hidden}
+.tbar div span{display:block;height:100%;background:var(--c);border-radius:3px;animation:grow .8s ease-out both}
+.tbar.tot{border-top:var(--line);padding-top:5px;margin-top:7px}
 @keyframes grow{from{width:0!important}}
-@keyframes blink{50%{opacity:.35}}
+.side-empty{font-size:.82rem;color:var(--muted);line-height:1.5;margin-top:.6rem}
 
 /* ---------- boutons ---------- */
-.stButton>button,.stDownloadButton>button,[data-testid="stFormSubmitButton"]>button{border-radius:12px;font-weight:600;transition:all .25s ease;
- border:1px solid var(--line2);background:rgba(139,123,255,.06);color:var(--ink)}
-.stButton>button:hover,.stDownloadButton>button:hover,[data-testid="stFormSubmitButton"]>button:hover{border-color:var(--violet);color:#fff;
- background:rgba(139,123,255,.14);transform:translateY(-1px);box-shadow:0 10px 28px -14px rgba(139,123,255,.9)}
-button[kind="primary"],button[kind="primaryFormSubmit"]{position:relative;overflow:hidden;border:0!important;color:#fff!important;
- background:linear-gradient(100deg,#7b6bff,#5b8cff 50%,#2fc9e0)!important;box-shadow:0 10px 30px -12px rgba(123,107,255,.9),inset 0 1px 0 rgba(255,255,255,.25)}
-button[kind="primary"]::after,button[kind="primaryFormSubmit"]::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;
- background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:shine 3.6s ease-in-out infinite}
-button[kind="primary"]:hover{filter:brightness(1.1);transform:translateY(-1px)}
-@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.stButton>button,.stDownloadButton>button,[data-testid="stFormSubmitButton"]>button{border-radius:8px;font-weight:600;font-family:var(--body);
+ border:1px solid var(--rule2)!important;background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(20,18,15,.06);transition:background .15s,border-color .15s}
+.stButton>button:hover,.stDownloadButton>button:hover,[data-testid="stFormSubmitButton"]>button:hover{background:#faf3e6;border-color:#b9a98c!important;color:var(--ink)}
+button[kind="primary"],button[kind="primaryFormSubmit"]{background:var(--brique)!important;color:#fff!important;border-color:var(--brique)!important}
+button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover{background:#c23c22!important;color:#fff!important}
 
-/* ---------- héros ---------- */
-.hero{position:relative;display:grid;grid-template-columns:1.35fr .9fr;gap:2rem;align-items:center;padding:2.6rem 2.6rem 2.2rem;
- border-radius:28px;border:1px solid var(--line);background:linear-gradient(135deg,rgba(29,30,80,.7),rgba(10,12,34,.55));overflow:hidden;
- box-shadow:0 40px 80px -40px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.06);animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
-.hero::before{content:"";position:absolute;width:520px;height:520px;right:-120px;top:-180px;border-radius:50%;
- background:radial-gradient(circle,rgba(62,224,240,.18),transparent 65%);pointer-events:none}
-.eyebrow{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 10px;border-radius:99px;border:1px solid var(--line2);
- background:rgba(139,123,255,.08);font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;color:var(--muted)}
-.pulse{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 0 rgba(62,240,168,.7);animation:ping 2s infinite}
-@keyframes ping{70%{box-shadow:0 0 0 10px rgba(62,240,168,0)}100%{box-shadow:0 0 0 0 rgba(62,240,168,0)}}
-.hero-title{font-family:var(--head);font-weight:700;font-size:clamp(2rem,4.2vw,3.5rem);line-height:1.02;letter-spacing:-.035em;margin:1.1rem 0 1rem;color:#fff}
-.grad{white-space:nowrap;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% auto;animation:flow 6s linear infinite}
-@keyframes flow{to{background-position:200% center}}
-.hero-sub{color:var(--muted);font-size:1.02rem;line-height:1.65;max-width:620px;margin:0}
-.hero-sub b{color:var(--ink);font-weight:600}
-.hero-stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:1.6rem}
-.hstat{padding:9px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(7,8,26,.45);min-width:84px}
-.hstat b{display:block;font-family:var(--mono);font-size:1.35rem;font-weight:600;color:#fff}
-.hstat span{font-size:.72rem;color:var(--muted);letter-spacing:.02em}
-.chip-art{width:100%;max-width:360px;justify-self:center}
-.chip-art .core{animation:core 2.4s ease-in-out infinite}
-.chip-art .trace{stroke-dasharray:6 140;animation:trace 3.2s linear infinite}
-@keyframes core{0%,100%{opacity:.25}50%{opacity:1}}
-@keyframes trace{to{stroke-dashoffset:-146}}
-.chip-art .spin{transform-origin:160px 160px;animation:spin 30s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
+/* ---------- accueil ---------- */
+.hero{display:grid;grid-template-columns:1.3fr 1fr;border:var(--line);border-radius:14px;box-shadow:var(--sh);overflow:hidden;
+ background:var(--paper);animation:pop .4s ease-out both}
+.hero-l{padding:2.3rem 2.4rem 2.1rem}
+.hero-over{font-weight:700;color:var(--brique);font-size:.76rem;letter-spacing:.09em;text-transform:uppercase}
+.hero-title{font-family:var(--disp);font-weight:700;font-size:clamp(2rem,3.6vw,3rem);line-height:1.06;letter-spacing:-.025em;margin:.7rem 0 1rem;color:var(--ink)}
+.mark{color:var(--bleu)}
+.hero-sub{font-size:1.02rem;line-height:1.6;max-width:560px;margin:0;color:#3a352d}
+.hero-r{background:var(--nuit);padding:1.8rem;display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:1px}
+.stk{background:rgba(255,255,255,.05)!important;color:#fff!important;padding:14px 18px;border-left:3px solid var(--k);margin:6px}
+.stk b{display:block;font-family:var(--disp);font-weight:700;font-size:1.75rem;line-height:1.05;font-variant-numeric:tabular-nums}
+.stk span{font-size:.8rem;font-weight:500;opacity:.8}
 
 /* ---------- titres de section ---------- */
-.sec{display:flex;align-items:baseline;gap:14px;margin:2.6rem 0 1rem}
-.sec .k{font-family:var(--mono);font-size:.7rem;letter-spacing:.22em;color:var(--cyan)}
-.sec .t{font-family:var(--head);font-size:1.45rem;font-weight:600;color:#fff;letter-spacing:-.02em}
-.sec .l{flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
-.sec .s{color:var(--muted);font-size:.85rem}
+.sec{display:flex;align-items:baseline;gap:14px;margin:2.5rem 0 1rem;flex-wrap:wrap;padding-bottom:.55rem;border-bottom:var(--line);position:relative}
+.sec::after{content:"";position:absolute;left:0;bottom:-1px;width:56px;height:3px;background:var(--c,var(--brique))}
+.sec .t{font-family:var(--disp);font-size:1.4rem;font-weight:700;color:var(--ink)}
+.sec .s{color:var(--muted);font-size:.9rem;font-weight:500}
 
-/* ---------- pipeline ---------- */
-.pipe-wrap{border-radius:24px;border:1px solid var(--line);background:var(--glass);padding:14px 10px 4px;overflow-x:auto;animation:rise .9s .1s both}
-.pipe{min-width:920px;width:100%;display:block}
-.pipe text{font-family:'Inter',sans-serif}
-.pipe .code{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600}
-.pipe .ttl{font-size:13px;font-weight:600;fill:#eceeff}
-.pipe .typ{font-family:'JetBrains Mono',monospace;font-size:9.5px;fill:#9ba1cc;letter-spacing:.12em}
-.pipe .lab{font-family:'JetBrains Mono',monospace;font-size:10px;fill:#8d93c2}
-.pipe .flow{stroke-dasharray:3 7;animation:dash 1.4s linear infinite}
-.pipe .node{transition:transform .3s}
-.pipe .node:hover{transform:translateY(-3px)}
-@keyframes dash{to{stroke-dashoffset:-20}}
+/* ---------- schéma de la chaîne ---------- */
+.pipe-wrap{border:var(--line);border-radius:14px;background:var(--paper);box-shadow:var(--sh);padding:14px 12px 8px;overflow-x:auto;animation:pop .4s ease-out both}
+.pipe{min-width:900px;width:100%;display:block}
+.pipe-cap{font-size:.82rem;color:var(--muted);margin:.3rem 6px 0;font-weight:500}
 
 /* ---------- en-tête de module ---------- */
-.mod{position:relative;display:grid;grid-template-columns:auto 1fr;gap:1.6rem;align-items:center;padding:1.8rem 2rem;border-radius:26px;
- border:1px solid var(--line);background:var(--glass);overflow:hidden;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
-.mod::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 220px at 0% 0%,color-mix(in srgb,var(--a) 28%,transparent),transparent 70%);pointer-events:none}
-.mod::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--a),transparent 70%)}
-.mod-num{position:relative;font-family:var(--head);font-weight:700;font-size:5.4rem;line-height:.85;letter-spacing:-.06em;
- color:transparent;-webkit-text-stroke:1.5px var(--a);text-shadow:0 0 40px color-mix(in srgb,var(--a) 45%,transparent)}
-.mod-body{position:relative;min-width:0}
-.mod-kick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;color:var(--muted)}
-.badge{padding:3px 10px;border-radius:99px;font-family:var(--mono);font-size:.68rem;font-weight:600;letter-spacing:.1em;color:var(--a);
- border:1px solid color-mix(in srgb,var(--a) 55%,transparent);background:color-mix(in srgb,var(--a) 12%,transparent)}
-.mod-title{font-family:var(--head);font-weight:700;font-size:clamp(1.6rem,2.8vw,2.35rem);letter-spacing:-.03em;color:#fff;margin:.45rem 0 .35rem;line-height:1.1}
-.mod-desc{color:var(--muted);font-size:.95rem;line-height:1.55;max-width:820px}
-.mod-io{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:.95rem;font-size:.75rem;color:var(--dim)}
-.mod-io .tag{padding:3px 10px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ink);font-size:.75rem}
-.mod-io .arrow{color:var(--a);margin:0 6px;font-weight:700}
-.rail{display:flex;gap:5px;margin-top:1.1rem}
-.rail span{height:4px;flex:1;max-width:46px;border-radius:9px;background:rgba(255,255,255,.08)}
-.rail span.done{background:color-mix(in srgb,var(--a) 45%,transparent)}
-.rail span.on{background:var(--a);box-shadow:0 0 12px var(--a)}
+.mod{display:grid;grid-template-columns:auto 1fr;border:var(--line);border-radius:14px;box-shadow:var(--sh);overflow:hidden;
+ background:var(--paper);animation:pop .4s ease-out both}
+.mod-num{background:var(--a);background-image:TILE_LIGHT;color:var(--fa);display:flex;align-items:center;justify-content:center;
+ padding:0 1.5rem;font-family:var(--disp);font-weight:700;font-size:3.4rem;line-height:1;letter-spacing:-.04em;min-width:132px}
+.mod-body{padding:1.3rem 1.7rem 1.2rem}
+.mod-kick{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--muted);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase}
+.badge{display:inline-block;padding:1px 8px;border:1px solid var(--rule2);border-radius:5px;background:var(--cream);color:var(--ink);
+ font-weight:700;font-family:var(--body);font-size:.72rem;letter-spacing:.04em}
+.mod-title{font-family:var(--disp);font-weight:700;font-size:clamp(1.6rem,2.6vw,2.15rem);color:var(--ink);margin:.35rem 0 .3rem;line-height:1.1;letter-spacing:-.02em}
+.mod-desc{font-size:.98rem;line-height:1.55;max-width:860px;color:#3a352d}
+.mod-io{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:.8rem;font-size:.8rem;font-weight:600;color:var(--muted)}
+.chip{padding:1px 8px;border:1px solid var(--rule2);border-radius:5px;background:var(--cream);color:var(--ink);font-weight:600}
+.arrow{font-weight:700;color:var(--muted);margin:0 4px}
+.steps{display:flex;gap:4px;margin-top:1rem}
+.steps span{width:30px;height:20px;border-radius:4px;background:#efe7d8;font-size:.66rem;font-weight:700;
+ display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.steps span.done{background:#e2d6bf;color:#3a352d}
+.steps span.on{background:var(--a);color:var(--fa)}
 
-/* ---------- KPI ---------- */
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:1.2rem 0 1.3rem}
-.kpi{position:relative;padding:18px 18px 16px;border-radius:20px;border:1px solid var(--line);background:var(--glass);overflow:hidden;
- transition:transform .3s,border-color .3s,box-shadow .3s;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
-.kpi:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--a) 60%,transparent);box-shadow:0 20px 40px -24px var(--a)}
-.kpi::after{content:"";position:absolute;width:140px;height:140px;right:-50px;top:-60px;border-radius:50%;
- background:radial-gradient(circle,color-mix(in srgb,var(--a) 35%,transparent),transparent 70%)}
-.kpi-top{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.8rem;font-weight:500;position:relative;z-index:1}
-.kpi-ico{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;color:var(--a);
- background:color-mix(in srgb,var(--a) 14%,transparent);border:1px solid color-mix(in srgb,var(--a) 30%,transparent)}
-.kpi-val{font-family:var(--mono);font-weight:600;font-size:1.75rem;color:#fff;margin-top:14px;letter-spacing:-.02em;white-space:nowrap;position:relative;z-index:1}
-.kpi-val small{font-size:.8rem;color:var(--muted);font-weight:500;margin-left:6px}
-.kpi-hint{font-size:.72rem;color:var(--dim);margin-top:4px;position:relative;z-index:1}
-.kpi-bar{height:3px;border-radius:9px;margin-top:12px;background:rgba(255,255,255,.06);overflow:hidden;position:relative;z-index:1}
-.kpi-bar span{display:block;height:100%;background:linear-gradient(90deg,var(--a),color-mix(in srgb,var(--a) 40%,#fff));animation:grow 1.2s .2s cubic-bezier(.2,.8,.2,1) both}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+/* ---------- indicateurs ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin:1.3rem 0 1.4rem}
+.kpi{background:var(--paper);color:var(--ink);border:var(--line);border-top:3px solid var(--a);border-radius:10px;box-shadow:var(--sh);padding:14px 16px 14px;
+ animation:pop .4s ease-out both}
+.kpi-top{display:flex;align-items:center;gap:9px;font-size:.8rem;font-weight:600;color:var(--muted)}
+.kpi-ico{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--a);color:var(--fa);flex:none}
+.kpi-ico svg{width:16px;height:16px}
+.kpi-val{font-family:var(--disp);font-weight:700;font-size:1.85rem;margin-top:10px;letter-spacing:-.02em;line-height:1.05;
+ font-variant-numeric:tabular-nums;white-space:normal}
+.kpi-val small{font-family:var(--body);font-size:.82rem;font-weight:600;margin-left:5px;color:var(--muted);white-space:nowrap;display:inline-block}
+.kpi-hint{font-size:.76rem;font-weight:500;margin-top:4px;color:var(--muted)}
+.kpi-bar{height:5px;border-radius:3px;background:#ece3d3;margin-top:10px;overflow:hidden}
+.kpi-bar span{display:block;height:100%;background:var(--a);border-radius:3px;animation:grow .9s .2s ease-out both}
 
 /* ---------- état vide ---------- */
-.empty{text-align:center;padding:3.4rem 2rem 2.2rem;border-radius:26px;border:1px dashed var(--line2);background:var(--glass);margin-top:1.4rem}
-.empty .ring{width:86px;height:86px;margin:0 auto 1.2rem;border-radius:50%;display:grid;place-items:center;color:var(--cyan);
- background:radial-gradient(circle,rgba(62,224,240,.15),transparent 70%);border:1px solid var(--line2);animation:breathe 3s ease-in-out infinite}
-.empty h3{font-size:1.4rem;margin:0 0 .4rem;color:#fff}
-.empty p{color:var(--muted);margin:0 auto;max-width:520px}
-@keyframes breathe{50%{box-shadow:0 0 0 14px rgba(62,224,240,.05),0 0 40px rgba(62,224,240,.25)}}
+.empty{border:var(--line);border-radius:14px;box-shadow:var(--sh);background:var(--paper);padding:2.4rem;margin-top:1.4rem;text-align:center}
+.empty h3{font-size:1.45rem;margin:0 0 .4rem;font-weight:700}
+.empty p{color:#3a352d;margin:0 auto;max-width:520px}
 
 /* ---------- conteneurs Streamlit ---------- */
-[data-testid="stPlotlyChart"]{border-radius:var(--r);border:1px solid var(--line);background:var(--glass);padding:10px 8px 4px;
- overflow:hidden}
-[data-testid="stIFrame"],iframe{border-radius:var(--r);border:1px solid var(--line)!important}
-[data-testid="stDataFrame"],[data-testid="stDataFrameResizable"]{border-radius:16px;overflow:hidden;border:1px solid var(--line)}
-[data-testid="stExpander"] details{border-radius:18px;border:1px solid var(--line);background:rgba(14,16,40,.55);overflow:hidden}
-[data-testid="stExpander"] summary{padding:.85rem 1.1rem}
-[data-testid="stExpander"] summary:hover{background:rgba(139,123,255,.07)}
-[data-testid="stExpander"] summary p{font-weight:500}
-[data-testid="stForm"]{border-radius:24px;border:1px solid var(--line);background:var(--glass);padding:1.4rem 1.6rem}
-[data-testid="stFileUploaderDropzone"]{border-radius:16px;border:1px dashed var(--line2);background:rgba(139,123,255,.04)}
-[data-testid="stTabs"] [role="tablist"]{gap:6px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-[data-testid="stTabs"] button[role="tab"]{border-radius:10px 10px 0 0;padding:6px 14px;font-family:var(--mono);font-size:.78rem}
-[data-testid="stTabs"] button[role="tab"][aria-selected="true"]{background:rgba(139,123,255,.12)}
-[data-testid="stProgress"]>div>div>div>div{background:var(--grad)!important}
-[data-testid="stAlert"]{border-radius:16px}
-[data-testid="stCaptionContainer"]{color:var(--dim)}
-.st-key-presets button{min-height:84px;justify-content:flex-start;text-align:left;padding:14px 18px;border-radius:18px;
- background:var(--glass);border:1px solid var(--line)}
-.st-key-presets button p{font-family:var(--head);font-size:1rem}
-.st-key-presets button [data-testid="stIconMaterial"]{color:var(--cyan);font-size:1.5rem}
-@media (max-width:900px){.hero{grid-template-columns:1fr;padding:1.8rem}.chip-art{max-width:240px}.mod{grid-template-columns:1fr}.mod-num{font-size:3.6rem}}
+[data-testid="stPlotlyChart"]{border:var(--line);border-radius:12px;background:var(--paper);box-shadow:var(--sh);padding:8px 8px 4px;overflow:hidden}
+[data-testid="stIFrame"],iframe{border:var(--line)!important;border-radius:12px;box-shadow:var(--sh)}
+[data-testid="stDataFrame"],[data-testid="stDataFrameResizable"]{border:var(--line);border-radius:10px;overflow:hidden}
+[data-testid="stExpander"] details{border:var(--line);border-radius:10px;background:var(--paper);box-shadow:var(--sh)}
+[data-testid="stExpander"] summary:hover{background:#faf3e6}
+[data-testid="stExpander"] summary p{font-weight:600}
+[data-testid="stForm"]{border:var(--line);border-radius:14px;background:var(--paper);box-shadow:var(--sh);padding:1.4rem 1.6rem}
+[data-testid="stFileUploaderDropzone"]{border:1px dashed var(--rule2);border-radius:10px;background:var(--paper)}
+[data-testid="stTabs"] [role="tablist"]{gap:2px;flex-wrap:wrap;border-bottom:var(--line)}
+[data-testid="stTabs"] button[role="tab"]{font-weight:600;padding:6px 12px;border-bottom:2px solid transparent;border-radius:0;margin-bottom:-1px;color:var(--muted)}
+[data-testid="stTabs"] button[role="tab"]:hover{color:var(--ink)}
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brique)}
+[data-testid="stTabs"] [data-baseweb="tab-highlight"],[data-testid="stTabs"] [data-baseweb="tab-border"]{display:none}
+[data-testid="stAlert"]{border:var(--line);border-radius:10px}
+.st-key-presets button{min-height:58px;justify-content:flex-start;text-align:left;padding:12px 16px;font-family:var(--body);font-size:.95rem;font-weight:600}
+.st-key-presets [data-testid="stColumn"] button{border-left:3px solid var(--bleu)!important}
+.st-key-presets [data-testid="stColumn"]:nth-child(2) button{border-left-color:var(--safran)!important}
+.st-key-presets [data-testid="stColumn"]:nth-child(3) button{border-left-color:var(--brique)!important}
+@media (max-width:900px){.hero{grid-template-columns:1fr}.mod{grid-template-columns:1fr}
+ .mod-num{font-size:2.6rem;padding:.6rem}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-"""
+""".replace("TILE_SOFT", TILE_SOFT).replace("TILE_LIGHT", TILE_LIGHT)
 
 
 def inject_css():
@@ -277,29 +262,29 @@ def inject_css():
 
 # ---------------------------------------------------------------- gabarit Plotly
 def _plotly_template():
-    t = go.layout.Template(pio.templates["plotly_dark"])
-    axis = dict(gridcolor="rgba(139,123,255,.09)", zerolinecolor="rgba(139,123,255,.18)", linecolor="rgba(139,123,255,.22)",
-                tickfont=dict(color=MUTED, size=11), title=dict(font=dict(color=MUTED, size=12)))
+    t = go.layout.Template(pio.templates["plotly_white"])
+    axis = dict(gridcolor="#eadfc8", zerolinecolor="#c9b994", linecolor="#c9b994", linewidth=1, showline=True, ticks="outside", tickcolor="#c9b994",
+                tickfont=dict(color="#3a352d", size=11), title=dict(font=dict(color=MUTED, size=12)))
     t.layout.update(
-        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", colorway=PAL,
-        font=dict(family="Inter, sans-serif", color="#c9cbef", size=12),
-        title=dict(font=dict(family="Space Grotesk, sans-serif", size=16, color="#ffffff"), x=0.015, xanchor="left", y=0.97),
-        xaxis=axis, yaxis=axis, legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(color="#c9cbef"), title=dict(font=dict(color=MUTED))),
-        hoverlabel=dict(bgcolor="#14173a", bordercolor=VIOLET, font=dict(family="JetBrains Mono, monospace", color="#fff", size=12)),
-        margin=dict(l=12, r=12, t=58, b=12), bargap=0.28, barcornerradius=6,
-        coloraxis=dict(colorscale=[[0, "#0d0f26"], [0.35, "#3b2f9e"], [0.7, VIOLET], [1, CYAN]]),
-        polar=dict(bgcolor="rgba(0,0,0,0)", angularaxis=dict(gridcolor="rgba(139,123,255,.15)", linecolor="rgba(139,123,255,.25)"),
-                   radialaxis=dict(gridcolor="rgba(139,123,255,.12)", linecolor="rgba(0,0,0,0)", tickfont=dict(color=MUTED, size=9))),
+        paper_bgcolor=PAPER, plot_bgcolor=PAPER, colorway=PAL,
+        font=dict(family="Instrument Sans, sans-serif", color=INK, size=12),
+        title=dict(font=dict(family="Bricolage Grotesque, sans-serif", size=16, color=INK), x=0.015, xanchor="left", y=0.965),
+        xaxis=axis, yaxis=axis, legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(color=INK, size=12), title=dict(font=dict(color=MUTED))),
+        hoverlabel=dict(bgcolor=PAPER, bordercolor="#d3c5ad", font=dict(family="Instrument Sans, sans-serif", color=INK, size=12)),
+        margin=dict(l=14, r=46, t=58, b=14), bargap=0.25, barcornerradius=3,
+        coloraxis=dict(colorscale=[[0, CREAM], [0.5, SAFRAN], [1, BRIQUE]]),
+        polar=dict(bgcolor=PAPER, angularaxis=dict(gridcolor="#e2d5b8", linecolor="#c9b994"),
+                   radialaxis=dict(gridcolor="#e2d5b8", linecolor="rgba(0,0,0,0)", tickfont=dict(color=MUTED, size=9))),
     )
     return t
 
 
-pio.templates["nocturne"] = _plotly_template()
-pio.templates.default = "nocturne"
+pio.templates["mediterranee"] = _plotly_template()
+pio.templates.default = "mediterranee"
 
 
 def chart(fig, height=None):
-    """Affiche une figure Plotly avec le thème maison (le thème Streamlit est désactivé)."""
+    """Affiche une figure Plotly avec le thème maison (barres cernées d'encre)."""
     fig.update_traces(marker_line_width=0, selector=dict(type="bar"))
     if height:
         fig.update_layout(height=height)
@@ -307,138 +292,163 @@ def chart(fig, height=None):
 
 
 # ---------------------------------------------------------------- composants
-LOGO = """<svg width="42" height="42" viewBox="0 0 48 48"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-<stop offset="0" stop-color="#8b7bff"/><stop offset=".6" stop-color="#3ee0f0"/><stop offset="1" stop-color="#ff5fa2"/></linearGradient></defs>
-<path d="M24 3 42 13.5v21L24 45 6 34.5v-21z" fill="rgba(139,123,255,.12)" stroke="url(#lg)" stroke-width="2"/>
-<rect x="16" y="16" width="16" height="16" rx="3" fill="none" stroke="url(#lg)" stroke-width="2"/>
-<rect x="21" y="21" width="6" height="6" rx="1" fill="url(#lg)"/>
-<path d="M20 12v4M28 12v4M20 32v4M28 32v4M12 20h4M12 28h4M32 20h4M32 28h4" stroke="url(#lg)" stroke-width="1.8" stroke-linecap="round"/></svg>"""
-
-
 def brand():
-    html(f'<div class="brand">{LOGO}<div class="brand-name">GPU Cloud<span>OPTIMIZER</span></div></div>')
+    html('<div class="brand"><div class="brand-tiles"><i></i><i></i><i></i><i></i></div>'
+         '<div><div class="brand-name">GPU Cloud<br>Optimizer</div><div class="brand-sub">Projet RO · GL3</div></div></div>')
 
 
 def side_status(nom, temps):
-    total = sum(temps.values()) or 1.0
     mx = max(temps.values()) or 1.0
     bars = "".join(
-        f'<div class="tbar"><b>{k.upper()}</b><div><span style="width:{max(4, 100 * v / mx):.0f}%;--c:{MOD_COL[i]}"></span></div><em>{v:.2f}s</em></div>'
+        f'<div class="tbar"><b>{k.upper()}</b><div><span style="width:{max(5, 100 * v / mx):.0f}%;--c:{MOD_COL[i]}"></span></div><em>{v:.2f} s</em></div>'
         for i, (k, v) in enumerate(temps.items()))
-    html(f'''<div class="side-card"><div class="lbl">SCÉNARIO ACTIF</div><div class="scen"><i></i>{nom}</div>
-    {bars}<div class="tbar" style="margin-top:9px"><b>Σ</b><div style="background:none"></div><em style="color:#fff">{total:.2f}s</em></div></div>''')
+    html(f'''<div class="side-card"><div class="lbl">Scénario affiché</div><div class="scen">{nom}</div>{bars}
+    <div class="tbar tot"><b>Σ</b><span></span><em style="color:#14120f;font-weight:700">{sum(temps.values()):.2f} s</em></div></div>''')
 
 
 def side_empty():
-    html('<div class="side-empty">Aucun scénario résolu pour l\'instant. Lancez la chaîne pour enchaîner les 8 modèles Gurobi.</div>')
+    html('<div class="side-empty">Aucun scénario résolu pour l\'instant. Lancez la chaîne pour résoudre les 9 modèles.</div>')
 
 
-def section(titre, kicker="", sous=""):
-    html(f'<div class="sec">{f"<span class=k>{kicker}</span>" if kicker else ""}<span class="t">{titre}</span>'
-         f'{f"<span class=s>{sous}</span>" if sous else ""}<span class="l"></span></div>')
+_SEC = {"color": None, "n": 0}
+
+
+def section(titre, kicker="", sous="", color=None):
+    if not color:
+        color = _SEC["color"] or [BLEU, SAFRAN, OLIVE, BRIQUE][_SEC["n"] % 4]
+        _SEC["n"] += 1
+    c = f' style="--c:{color}"'
+    html(f'<div class="sec"><span class="t"{c}>{titre}</span>{f"<span class=s>{sous}</span>" if sous else ""}</div>')
+
+
+def page_header(kick, titre, desc, io="", num="∑", color=TURQ):
+    _SEC["color"] = color
+    html(f'''<div class="mod" style="--a:{color};--fa:{on(color)}"><div class="mod-num">{num}</div><div class="mod-body">
+    <div class="mod-kick">{kick}</div><div class="mod-title">{titre}</div><div class="mod-desc">{desc}</div>
+    {f'<div class="mod-io">{io}</div>' if io else ""}</div></div>''')
 
 
 def module_header(i):
     m, a = MODULES[i], MOD_COL[i]
-    rail = "".join(f'<span class="{"on" if j == i else "done" if j < i else ""}"></span>' for j in range(len(MODULES)))
-    io = ('<span>Reçoit</span>' + "".join(f'<span class="tag">{x}</span>' for x in m["recoit"]) + '<span class="arrow">→</span><span>Transmet</span>'
-          + "".join(f'<span class="tag">{x}</span>' for x in m["transmet"]))
-    html(f'''<div class="mod" style="--a:{a}"><div class="mod-num">{i + 1:02d}</div><div class="mod-body">
-    <div class="mod-kick">MODULE {i + 1} / 8 <span class="badge">{m["type"]}</span></div>
+    _SEC["color"] = a
+    io = ('Reçoit ' + "".join(f'<span class="chip">{x}</span>' for x in m["recoit"]) + '<span class="arrow">→</span>Transmet '
+          + "".join(f'<span class="chip">{x}</span>' for x in m["transmet"]))
+    steps = "".join(f'<span class="{"on" if j == i else "done" if j < i else ""}">{x["code"]}</span>' for j, x in enumerate(MODULES))
+    html(f'''<div class="mod" style="--a:{a};--fa:{on(a)}"><div class="mod-num">{i + 1:02d}</div><div class="mod-body">
+    <div class="mod-kick">Module {i + 1} sur {len(MODULES)} <span class="badge">{m["type"]}</span></div>
     <div class="mod-title">{m["titre"]}</div><div class="mod-desc">{m["desc"]}</div>
-    <div class="mod-io">{io}</div><div class="rail">{rail}</div></div></div>''')
+    <div class="mod-io">{io}</div><div class="steps">{steps}</div></div></div>''')
 
 
 def kpis(items, accent=None):
     """items : liste de (libellé, valeur, unité, icône[, indice, ratio 0–1])."""
+    cols = accent or PAL
     cards = []
     for j, it in enumerate(items):
         label, val, unit, ico = it[:4]
         hint = it[4] if len(it) > 4 else ""
         ratio = it[5] if len(it) > 5 else None
-        a = accent[j % len(accent)] if accent else PAL[j % len(PAL)]
+        a = cols[j % len(cols)]
+        if a.startswith("#9") or a.startswith("rgba"):
+            a = MUTED
         bar = f'<div class="kpi-bar"><span style="width:{max(0, min(1, ratio)) * 100:.0f}%"></span></div>' if ratio is not None else ""
-        cards.append(f'''<div class="kpi" style="--a:{a};animation-delay:{j * 70}ms"><div class="kpi-top"><span class="kpi-ico">{icon(ico)}</span>{label}</div>
+        cards.append(f'''<div class="kpi" style="--a:{a};--fa:{on(a) if a != PAPER else INK};animation-delay:{j * 50}ms">
+        <div class="kpi-top"><span class="kpi-ico">{icon(ico)}</span>{label}</div>
         <div class="kpi-val">{val}{f"<small>{unit}</small>" if unit else ""}</div>{f'<div class="kpi-hint">{hint}</div>' if hint else ""}{bar}</div>''')
     html(f'<div class="kpis">{"".join(cards)}</div>')
 
 
 def empty_state():
-    html(f'''<div class="empty"><div class="ring">{icon("cpu", 38)}</div><h3>La chaîne n'a pas encore tourné</h3>
-    <p>Résolvez les 8 modèles d'optimisation M1 → M8 pour explorer la flotte, les projets, les plannings et l'énergie.</p></div>''')
+    html('''<div class="empty"><h3>La chaîne n'a pas encore tourné</h3>
+    <p>Lancez la résolution des 9 modèles, de l'achat des GPU jusqu'à la résilience, pour remplir les pages.</p></div>''')
 
 
 def hero(d):
+    _SEC.update(color=None, n=0)
     p = d["params"]
     budget = p["m1"]["budget_TND"] / 1e6
-    stats = [(len(d["sites"]), "data centers"), (len(d["equipes"]), "équipes IA"), (len(d["gpu_types"]), "types de GPU"),
-             (len(d["projets"]), "projets candidats"), (len(d["jobs"]), "jobs"), (f"{budget:.1f}".replace(".", ",") + " M", "TND de budget")]
-    st_html = "".join(f'<div class="hstat"><b>{v}</b><span>{l}</span></div>' for v, l in stats)
-    cores = "".join(
-        f'<rect class="core" x="{122 + c * 20}" y="{122 + r * 20}" width="14" height="14" rx="3" fill="url(#cg)" style="animation-delay:{(r * 4 + c) * 0.15 % 2.4:.2f}s"/>'
-        for r in range(4) for c in range(4))
-    traces = []
-    for k, (x, y, dx, dy) in enumerate([(130, 110, 0, -1), (160, 110, 0, -1), (190, 110, 0, -1), (130, 210, 0, 1), (160, 210, 0, 1), (190, 210, 0, 1),
-                                        (110, 130, -1, 0), (110, 160, -1, 0), (110, 190, -1, 0), (210, 130, 1, 0), (210, 160, 1, 0), (210, 190, 1, 0)]):
-        l1, l2 = 34 + (k % 3) * 10, 22
-        bend = 1 if k % 2 else -1
-        x1, y1 = x + dx * l1, y + dy * l1
-        x2, y2 = (x1 + bend * l2, y1 + dy * l2) if dy else (x1 + dx * l2, y1 + bend * l2)
-        path = f"M{x} {y} L{x1} {y1} L{x2} {y2}"
-        col = PAL[k % 3]
-        traces.append(f'<path d="{path}" stroke="rgba(139,123,255,.28)" stroke-width="1.5" fill="none"/>'
-                      f'<path class="trace" d="{path}" stroke="{col}" stroke-width="2" fill="none" style="animation-delay:{k * 0.27:.2f}s"/>'
-                      f'<circle cx="{x2}" cy="{y2}" r="3.2" fill="#07081a" stroke="{col}" stroke-width="1.5"/>')
-    chip = f'''<svg class="chip-art" viewBox="0 0 320 320"><defs>
-    <linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b7bff"/><stop offset="1" stop-color="#3ee0f0"/></linearGradient>
-    <linearGradient id="cs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b7bff"/><stop offset=".5" stop-color="#3ee0f0"/><stop offset="1" stop-color="#ff5fa2"/></linearGradient>
-    <radialGradient id="glow"><stop offset="0" stop-color="rgba(139,123,255,.55)"/><stop offset="1" stop-color="rgba(139,123,255,0)"/></radialGradient></defs>
-    <circle cx="160" cy="160" r="150" fill="url(#glow)" opacity=".55"/>
-    <g class="spin"><circle cx="160" cy="160" r="138" fill="none" stroke="rgba(62,224,240,.25)" stroke-dasharray="2 10"/>
-    <circle cx="160" cy="22" r="4" fill="#3ee0f0"/><circle cx="298" cy="160" r="3" fill="#ff5fa2"/></g>
-    {"".join(traces)}
-    <rect x="108" y="108" width="104" height="104" rx="16" fill="#0d0f26" stroke="url(#cs)" stroke-width="2.5"/>
-    <rect x="116" y="116" width="88" height="88" rx="10" fill="rgba(139,123,255,.06)"/>{cores}
-    <text x="160" y="232" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#9ba1cc" letter-spacing="2">GUROBI · M1→M8</text></svg>'''
-    html(f'''<div class="hero"><div><div class="eyebrow"><span class="pulse"></span>RECHERCHE OPÉRATIONNELLE · 8 MODÈLES GUROBI</div>
-    <div class="hero-title">Orchestrer un <span class="grad">cloud GPU</span><br>pour l'entraînement d'IA</div>
-    <p class="hero-sub">Un opérateur tunisien exploite des GPU sur <b>{len(d["sites"])} data centers</b> pour <b>{len(d["equipes"])} équipes IA</b>.
-    De l'achat des serveurs à la maintenance, chaque module résout un problème d'optimisation et transmet ses résultats au suivant.</p>
-    <div class="hero-stats">{st_html}</div></div>{chip}</div>''')
+    stats = [(len(d["sites"]), "data centers", TURQ), (len(d["equipes"]), "équipes IA", SAFRAN), (len(d["gpu_types"]), "types de GPU", BRIQUE),
+             (len(d["projets"]), "projets candidats", OLIVE), (len(d["jobs"]), "jobs d'entraînement", BOUG),
+             (f"{budget:.1f}".replace(".", ",") + " M", "TND de budget", SAFRAN)]
+    stk = "".join(f'<div class="stk" style="--k:{c}"><b>{v}</b><span>{l}</span></div>' for v, l, c in stats)
+    html(f'''<div class="hero"><div class="hero-l"><div class="hero-over">Projet de recherche opérationnelle · Tunis, Sfax, Marseille</div>
+    <div class="hero-title">Un cloud GPU,<br><span class="mark">neuf décisions</span>,<br>une seule chaîne.</div>
+    <p class="hero-sub">Un opérateur tunisien entraîne chaque semaine les modèles d'IA de {len(d["equipes"])} équipes sur {len(d["sites"])} data centers.
+    De l'achat des serveurs à la protection des données, chaque module résout un problème d'optimisation Gurobi et passe ses résultats au suivant.</p></div>
+    <div class="hero-r">{stk}</div></div>''')
 
 
-def pipeline_svg(done=False):
-    """Schéma animé de la chaîne M1 → M8 avec ses flux d'information."""
-    W, cy, w, h = 1200, 168, 124, 78
-    cx = [75 + i * 150 for i in range(8)]
-    top, bot = cy - h / 2, cy + h / 2
-    defs = "".join(f'<linearGradient id="e{i}" x1="0" x2="1"><stop offset="0" stop-color="{MOD_COL[i]}"/><stop offset="1" stop-color="{MOD_COL[min(i + 1, 7)]}"/></linearGradient>'
-                   for i in range(8))
-    parts = []
-    main = ["capacités", "projets", "quotas", "site des données", "dates de dispo", "charge kW", "charge site"]
-    for i, lab in enumerate(main):
-        x1, x2 = cx[i] + w / 2, cx[i + 1] - w / 2
-        parts.append(f'<line x1="{x1}" y1="{cy}" x2="{x2}" y2="{cy}" stroke="rgba(139,123,255,.25)" stroke-width="2"/>'
-                     f'<line class="flow" x1="{x1}" y1="{cy}" x2="{x2 - 4}" y2="{cy}" stroke="url(#e{i})" stroke-width="2.4"/>'
-                     f'<path d="M{x2 - 7} {cy - 4} L{x2} {cy} L{x2 - 7} {cy + 4}" fill="none" stroke="{MOD_COL[i + 1]}" stroke-width="2"/>'
-                     f'<line x1="{(x1 + x2) / 2}" y1="{cy + 4}" x2="{(x1 + x2) / 2}" y2="{bot + 18}" stroke="rgba(139,123,255,.22)" stroke-dasharray="2 3"/>'
-                     f'<text class="lab" x="{(x1 + x2) / 2}" y="{bot + 32}" text-anchor="middle">{lab}</text>')
-    for a, b, peak, lab, col in [(0, 3, 28, "pools", MOD_COL[0]), (3, 5, 58, "durées", MOD_COL[3]), (5, 7, 58, "GPU libres", MOD_COL[5])]:
-        xa, xb = cx[a] + 18, cx[b] - 18
-        d = f"M{xa} {top} C{xa} {peak} {xb} {peak} {xb} {top - 6}"
-        parts.append(f'<path d="{d}" fill="none" stroke="rgba(139,123,255,.2)" stroke-width="1.6"/>'
-                     f'<path class="flow" d="{d}" fill="none" stroke="{col}" stroke-width="2" opacity=".9"/>'
-                     f'<path d="M{xb - 4} {top - 12} L{xb} {top - 5} L{xb + 4} {top - 12}" fill="none" stroke="{col}" stroke-width="2"/>'
-                     f'<rect x="{(xa + xb) / 2 - 38}" y="{peak + 13}" width="76" height="18" rx="9" fill="#0d0f26" stroke="rgba(139,123,255,.3)"/>'
-                     f'<text class="lab" x="{(xa + xb) / 2}" y="{peak + 25.5}" text-anchor="middle" fill="#c9cbef">{lab}</text>')
+def pipeline_svg(done=False, animate=True):
+    """Schéma de la chaîne M1 → M9 : blocs colorés sur trois rangées, flèches étiquetées, paquets de données en mouvement."""
+    W, bw, bh = 1180, 178, 78
+    xs = [24, 330, 636, 942]
+    y1, y2 = 66, 268
+    y3 = 486
+    pos = {i: (xs[i % 4], y1 if i < 4 else y2) for i in range(8)}
+    pos[8] = (xs[1], y3)
+    font = "font-family=\"Instrument Sans, sans-serif\""
+    defs = (f'<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
+            f'<path d="M0 0 L10 5 L0 10 z" fill="{INK}"/></marker>')
+    parts, packets, labels = [], [], []
+
+    def path(pid, pts, dash="", color=INK, pk=None, dur=2.6, delay=0.0):
+        d = "M" + " L".join(f"{x} {y}" for x, y in pts)
+        parts.append(f'<path id="{pid}" d="{d}" fill="none" stroke="{color}" stroke-width="1.6" stroke-linejoin="round" {dash} marker-end="url(#ah)"/>')
+        if animate and pk:
+            packets.append(f'<circle r="4.5" fill="{pk}" stroke="#fff" stroke-width="1.5"><animateMotion dur="{dur}s" begin="{delay}s" repeatCount="indefinite">'
+                           f'<mpath href="#{pid}"/></animateMotion></circle>')
+
+    def label(x, y, t):
+        w = 6.6 * len(t) + 16
+        labels.append(f'<rect x="{x - w / 2}" y="{y - 13}" width="{w}" height="19" rx="6" fill="{PAPER}" stroke="#d3c5ad" stroke-width="1"/>'
+                     f'<text x="{x}" y="{y + 1}" text-anchor="middle" {font} font-size="11.5" font-weight="500" fill="#3a352d">{t}</text>')
+
+    for i, lab in [(0, "capacités"), (1, "projets"), (2, "quotas"), (4, "dates dispo"), (5, "charge kW"), (6, "charge site")]:
+        x, y = pos[i]
+        xn = pos[i + 1][0]
+        path(f"pa{i}", [(x + bw + 8, y + bh / 2 + 6), (xn - 3, y + bh / 2 + 6)], pk=MOD_COL[i], dur=1.8, delay=i * 0.3)
+        label((x + bw + 8 + xn) / 2, y + bh / 2 - 14, lab)
+    x4, x5 = pos[3][0] + bw / 2 - 30, pos[4][0] + bw / 2
+    yb = 196
+    path("pb", [(x4, y1 + bh + 6), (x4, yb), (x5, yb), (x5, y2 - 3)], pk=MOD_COL[3], dur=3.6, delay=0.5)
+    label((x4 + x5) / 2, yb + 4, "affectation : site de chaque dataset")
+    dash = 'stroke-dasharray="7 5"'
+    xa, xb = pos[0][0] + bw / 2, pos[3][0] + bw / 2 + 30
+    path("pc", [(xa, y1 - 2), (xa, 24), (xb, 24), (xb, y1 - 3)], dash, pk=MOD_COL[0], dur=4.2, delay=1.0)
+    label((xa + xb) / 2, 28, "pools et capacités par site")
+    xc, xd = pos[3][0] + bw / 2 + 30, pos[5][0] + bw / 2
+    yc = 232
+    path("pd", [(xc, y1 + bh + 6), (xc, yc), (xd, yc), (xd, y2 - 3)], dash, pk=MOD_COL[3], dur=3.4, delay=1.6)
+    label((xc + xd) / 2 + 70, yc + 4, "pool et durée des jobs")
+    xe, xf = pos[5][0] + bw / 2, pos[7][0] + bw / 2
+    yd = y2 + bh + 38
+    path("pe", [(xe, y2 + bh + 6), (xe, yd), (xf, yd), (xf, y2 + bh + 9)], dash, pk=MOD_COL[5], dur=3.0, delay=0.8)
+    label((xe + xf) / 2, yd + 4, "GPU occupés par créneau")
+    # M9 : reçoit les datasets livrés (M5), les jobs planifiés (M6) et les sites des jobs (M4)
+    x9, ym9 = pos[8][0], y3 + bh / 2
+    xm5 = pos[4][0] + bw / 2
+    path("pf", [(xm5, y2 + bh + 8), (xm5, ym9), (x9 - 3, ym9)], pk=MOD_COL[4], dur=2.4, delay=0.3)
+    label((xm5 + x9) / 2 + 10, ym9 - 14, "datasets livrés")
+    xm6 = pos[5][0] + bw / 2 - 40
+    path("pg", [(xm6, y2 + bh + 8), (xm6, y3 - 3)], pk=MOD_COL[5], dur=1.6, delay=0.9)
+    label(xm6 - 64, (y2 + bh + y3) / 2 + 24, "jobs planifiés")
+    xr = W - 14
+    path("ph", [(pos[3][0] + bw + 8, y1 + bh / 2 - 18), (xr, y1 + bh / 2 - 18), (xr, ym9), (x9 + bw + 6, ym9)], dash, pk=MOD_COL[3], dur=5.0, delay=0.2)
+    label((x9 + bw + xr) / 2 + 120, ym9 + 4, "site de chaque job")
     for i, m in enumerate(MODULES):
-        c = MOD_COL[i]
-        status = (f'<circle cx="{cx[i] + w / 2 - 12}" cy="{top + 12}" r="3.5" fill="#3ef0a8"><animate attributeName="opacity" values="1;.3;1" dur="2s" '
-                  f'begin="{i * 0.2:.1f}s" repeatCount="indefinite"/></circle>') if done else ""
-        parts.append(f'<g class="node"><rect x="{cx[i] - w / 2}" y="{top}" width="{w}" height="{h}" rx="16" fill="#0d0f26" stroke="{c}" stroke-opacity=".75" stroke-width="1.5"/>'
-                     f'<rect x="{cx[i] - w / 2}" y="{top}" width="{w}" height="{h}" rx="16" fill="{c}" fill-opacity=".08"/>'
-                     f'<rect x="{cx[i] - 22}" y="{top}" width="44" height="2.5" rx="1" fill="{c}"/>{status}'
-                     f'<text class="code" x="{cx[i]}" y="{top + 24}" text-anchor="middle" fill="{c}">{m["code"]}</text>'
-                     f'<text class="ttl" x="{cx[i]}" y="{top + 45}" text-anchor="middle">{m["court"]}</text>'
-                     f'<text class="typ" x="{cx[i]}" y="{top + 63}" text-anchor="middle">{m["type"]}</text></g>')
-    html(f'<div class="pipe-wrap"><svg class="pipe" viewBox="0 0 {W} 260"><defs>{defs}</defs>{"".join(parts)}</svg></div>')
+        x, y = pos[i]
+        c, fc = MOD_COL[i], on(MOD_COL[i])
+        ok = (f'<g transform="translate({x + bw - 24},{y + 22})"><circle r="9" fill="{PAPER}"/>'
+              f'<path d="M-4.5 0 L-1 3.5 L5 -3.5" fill="none" stroke="{OLIVE}" stroke-width="2.6" stroke-linecap="round"/></g>') if done else ""
+        parts.append(f'<g class="node"><rect x="{x + 2}" y="{y + 4}" width="{bw}" height="{bh}" rx="10" fill="{INK}" opacity=".12"/>'
+                     f'<rect x="{x}" y="{y}" width="{bw}" height="{bh}" rx="10" fill="{c}"/>'
+                     f'<text x="{x + 16}" y="{y + 32}" font-family="Bricolage Grotesque, sans-serif" font-size="22" font-weight="700" fill="{fc}">{m["code"]}</text>'
+                     f'<text x="{x + 64}" y="{y + 31}" {font} font-size="11" font-weight="700" fill="{fc}" opacity=".85">{m["type"]}</text>'
+                     f'<text x="{x + 16}" y="{y + 60}" {font} font-size="15" font-weight="600" fill="{fc}">{m["court"]}</text>{ok}</g>')
+    H = y3 + bh + 22
+    cap = "Traits pleins : flux principal entre modules successifs. Pointillés : résultats transmis directement à un module plus loin dans la chaîne."
+    lines = [x for x in parts if x.startswith("<path")]
+    nodes = [x for x in parts if not x.startswith("<path")]
+    html(f'<div class="pipe-wrap"><svg class="pipe" viewBox="0 0 {W} {H}"><defs>{defs}</defs>{"".join(lines)}{"".join(packets)}'
+         f'{"".join(labels)}{"".join(nodes)}</svg>'
+         f'<div class="pipe-cap">{cap}</div></div>')

@@ -1,0 +1,6 @@
+[
+  {"prenom": "Prénom", "nom": "NOM 1", "photo": "photos/membre1.jpg"},
+  {"prenom": "Prénom", "nom": "NOM 2", "photo": "photos/membre2.jpg"},
+  {"prenom": "Prénom", "nom": "NOM 3", "photo": "photos/membre3.jpg"},
+  {"prenom": "Prénom", "nom": "NOM 4", "photo": "photos/membre4.jpg"}
+]

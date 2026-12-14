@@ -29,7 +29,7 @@ def solve(d, scen, r1, r4, r5):
     m = gp.Model("M6_ordonnancement")
     m.Params.OutputFlag = 0
     m.Params.TimeLimit = 90
-    m.Params.MIPGap = 0.01
+    m.Params.MIPGap = p.get("ecart_optimalite", 0.01)
     s = {(j, t): m.addVar(vtype=GRB.BINARY, name=f"debut[{j},{t}]") for j in aff.index for t in range(rel[j], nb - dur[j] + 1)}
     rej = m.addVars(aff.index, vtype=GRB.BINARY, name="reporte")
     tard = m.addVars(aff.index, name="retard")
@@ -44,11 +44,13 @@ def solve(d, scen, r1, r4, r5):
             m.addConstr(rej[j] >= rej[pr], f"report_chaine[{j}]")
             m.addConstr(S[j] >= S[pr] + dur[pr] - nb * rej[j], f"precedence[{j}]")
     run = {(j, t): gp.quicksum(s[j, u] for u in range(t - dur[j] + 1, t + 1) if (j, u) in s) for j in aff.index for t in T}
+    # panne d'un site (scénario) : ses serveurs sont arrêtés à partir du jour de la panne
+    panne, coupure = scen.get("panne_site"), (int(scen.get("jour_panne", 5)) - 1) * spd
     for q in P:
         k_max = int(pools.at[q, "noeuds_dispo"])
         jobs_q = [j for j in aff.index if aff.at[j, "pool"] == q]
         for t in T:
-            k[q, t].UB = k_max
+            k[q, t].UB = 0 if (pools.at[q, "site"] == panne and t >= coupure) else k_max
             m.addConstr(gp.quicksum(aff.at[j, "nb_gpu"] * run[j, t] for j in jobs_q) <= 8 * k[q, t], f"capacite[{q},{t}]")
             m.addConstr(z[q, t] >= k[q, t] - (k[q, t - 1] if t else 0), f"allumage[{q},{t}]")
     w = {j: aff.at[j, "valeur"] * p["penalite_retard_slot"] for j in aff.index}

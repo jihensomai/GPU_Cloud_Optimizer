@@ -33,7 +33,7 @@ def solve(d, scen):
     for g in G.index:
         for s in S.index:
             m.addConstr(n[g, s] >= p["grand_pool_noeuds"] * b[g, s])
-            m.addConstr(n[g, s] >= 2 * bs[g, s])
+            m.addConstr(n[g, s] >= p.get("min_noeuds_pool_souverain", 2) * bs[g, s])
     m.addConstr(gp.quicksum(b[g, s] for g in G.index if G.at[g, "memoire_GB"] >= 80 for s in S.index) >= 1, "grand_pool_80")
     m.addConstr(gp.quicksum(bs[g, s] for g in G.index if G.at[g, "memoire_GB"] >= 80 for s in S.index if S.at[s, "souverain"]) >= 1, "pool_souverain_80")
     # capacité utile par classe de mémoire, plafonnée par la demande prévisionnelle (heures entières)

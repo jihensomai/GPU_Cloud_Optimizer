@@ -63,7 +63,7 @@ def solve(d, scen, r4):
     cost = gp.quicksum(a[4] * v for (k, o, de, t), v in f.items() for a in arcs if a[0] == o and a[1] == de)
     # arrivée précoce : pénalité croissante avec le jour, pondérée par l'urgence (1 / date limite)
     retard = gp.quicksum((t + 1) * A[k, t] / K.at[k, "deadline_jour"] for k in K.index for t in D)
-    m.setObjective(cost + p["poids_arrivee_precoce"] * retard + 1e4 * gp.quicksum(miss.values()), GRB.MINIMIZE)
+    m.setObjective(cost + p["poids_arrivee_precoce"] * retard + p.get("penalite_non_livre_TB", 1e4) * gp.quicksum(miss.values()), GRB.MINIMIZE)
     m.optimize()
     if m.Status != GRB.OPTIMAL:
         return {"status": "infaisable"}

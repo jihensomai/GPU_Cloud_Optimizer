@@ -1,18 +1,17 @@
 [theme]
-base = "dark"
-primaryColor = "#8b7bff"
-backgroundColor = "#07081a"
-secondaryBackgroundColor = "#12142e"
-textColor = "#eceeff"
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@300..800&display=swap"
-headingFont = "Space Grotesk:https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&display=swap"
-codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..700&display=swap"
-baseRadius = "12px"
-borderColor = "#262a52"
+base = "light"
+primaryColor = "#d9472b"
+backgroundColor = "#f7f2e9"
+secondaryBackgroundColor = "#efe7d8"
+textColor = "#14120f"
+font = "Instrument Sans:https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap"
+headingFont = "Bricolage Grotesque:https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap"
+baseRadius = "8px"
+borderColor = "#d3c5ad"
 
 [theme.sidebar]
-backgroundColor = "#0a0c22"
-secondaryBackgroundColor = "#14173a"
+backgroundColor = "#f1eadd"
+secondaryBackgroundColor = "#e8dfcd"
 
 [server]
 headless = true

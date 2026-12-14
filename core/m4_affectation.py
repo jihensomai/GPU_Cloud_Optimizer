@@ -54,7 +54,7 @@ def solve(d, scen, r1, r2, r3):
         for g in types:
             qt = float(quota.get((e, g), 0.0))
             m.addConstr(gp.quicksum(J.at[j, "heures_A100eq"] * x[j, q] for (j, q) in keys if J.at[j, "equipe"] == e and pools.at[q, "type"] == g)
-                        <= (1 + p["tolerance_quota"]) * qt + 10 * exc[e, g], f"quota[{e},{g}]")
+                        <= (1 + p["tolerance_quota"]) * qt + p.get("paquet_depassement_h", 10) * exc[e, g], f"quota[{e},{g}]")
     # localité des checkpoints : un job et son prédécesseur s'exécutent sur le même site
     for j in J.index:
         pr = J.at[j, "predecesseur"]
@@ -62,7 +62,7 @@ def solve(d, scen, r1, r2, r3):
             for s in pools.site.unique():
                 m.addConstr(gp.quicksum(x[j, q] for q in pools.index if pools.at[q, "site"] == s and (j, q) in x)
                             == gp.quicksum(x[pr, q] for q in pools.index if pools.at[q, "site"] == s and (pr, q) in x), f"checkpoint[{j},{s}]")
-    m.setObjective(gp.quicksum(cout(j, q) * x[j, q] for (j, q) in keys) + 400 * exc.sum(), GRB.MINIMIZE)
+    m.setObjective(gp.quicksum(cout(j, q) * x[j, q] for (j, q) in keys) + p.get("penalite_depassement_quota", 400) * exc.sum(), GRB.MINIMIZE)
     m.optimize()
     if m.SolCount == 0:
         return {"status": "infaisable"}
@@ -75,7 +75,7 @@ def solve(d, scen, r1, r2, r3):
                          "predecesseur": J.at[j, "predecesseur"], "deadline_jour": J.at[j, "deadline_jour"],
                          "valeur": J.at[j, "valeur"], "cout_estime": cout(j, q)})
     aff = pd.DataFrame(rows)
-    kpi = {"cout_affectation": sum(r["cout_estime"] for r in rows), "depassement_quota_h": 10 * sum(v.X for v in exc.values()),
+    kpi = {"cout_affectation": sum(r["cout_estime"] for r in rows), "depassement_quota_h": p.get("paquet_depassement_h", 10) * sum(v.X for v in exc.values()),
            "jobs": len(aff), "gpu_h": (aff.nb_gpu * aff.duree_h).sum()}
     return {"status": "optimal" if m.Status == GRB.OPTIMAL else "réalisable", "affectation": aff, "kpi": kpi,
             "taille": {"variables": m.NumVars, "contraintes": m.NumConstrs, "entieres": m.NumIntVars}}

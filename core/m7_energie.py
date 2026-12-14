@@ -41,11 +41,11 @@ def solve(d, scen, r6):
             soc[s, t].UB = S.at[s, "batterie_kWh"]
             sh[s, t].LB, sh[s, t].UB = -p["part_flexible"] * L[s, t], p["part_flexible"] * L[s, t] * 2
             m.addConstr(grid[s, t] + pv[s, t] + dch[s, t] - c[s, t] + shed[s, t] == L[s, t] + sh[s, t], f"equilibre[{s},{t}]")
-            prev = 0.5 * S.at[s, "batterie_kWh"] if t == 0 else soc[s, t - 1]
+            prev = p.get("soc_initial", 0.5) * S.at[s, "batterie_kWh"] if t == 0 else soc[s, t - 1]
             m.addConstr(soc[s, t] == prev + hs * (eta * c[s, t] - dch[s, t] / eta), f"soc[{s},{t}]")
         for day in range(nb // spd):
             m.addConstr(gp.quicksum(sh[s, t] for t in range(day * spd, (day + 1) * spd)) == 0, f"flex_journee[{s},{day}]")
-        m.addConstr(soc[s, T[-1]] >= 0.5 * S.at[s, "batterie_kWh"], f"soc_final[{s}]")
+        m.addConstr(soc[s, T[-1]] >= p.get("soc_final_min", 0.5) * S.at[s, "batterie_kWh"], f"soc_final[{s}]")
     price = {(s, t): tar.at[(s, (t % spd) * hs), "prix_kWh"] * mp for s in sites for t in T}
     cost = gp.quicksum(hs * price[s, t] * grid[s, t] for s in sites for t in T)
     co2 = gp.quicksum(hs * S.at[s, "co2_g_kWh"] * grid[s, t] for s in sites for t in T) / 1e6  # tonnes
